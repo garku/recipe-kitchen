@@ -1,0 +1,214 @@
+import type { DietaryTag, DishArchetype, RawRecipe, Recipe, RegionName } from '../types';
+import { RECIPES_PART_1 } from './recipesPart1';
+import { RECIPES_PART_2 } from './recipesPart2';
+import { RECIPES_PART_3 } from './recipesPart3';
+import { RECIPES_PART_4 } from './recipesPart4';
+
+export const REGIONS: RegionName[] = [
+  'Europe',
+  'Middle East & Central Asia',
+  'Latin America & Caribbean',
+  'Africa',
+  'East Asia',
+  'Southeast Asia',
+  'South Asia',
+  'North America',
+  'Oceania',
+];
+
+const REGION_BY_TITLE: Record<string, RegionName> = {};
+const REGION_MAP: Record<RegionName, string[]> = {
+  Africa: [
+    'Shakshuka','Falafel','Koshari','Chicken Tagine with Preserved Lemon',
+    'Moroccan Couscous with Seven Vegetables','Doro Wat','Jollof Rice','Egusi Soup',
+    'Groundnut Stew (Maafe)','Bobotie','Kenyan Pilau','Red Red','Kelewele',
+    'Chicken Yassa','Rolex (Egg Chapati Roll)','Pilau and Kachumbari',
+    'Peri-Peri Chicken','Chorba Frik','Libyan Lamb and Potato Stew',
+  ],
+  'East Asia': [
+    'Vegetable Stir-Fry','Teriyaki Salmon','Egg Fried Rice','Bibimbap','Kimchi Jjigae',
+    'Bulgogi','Japchae','Ramen (Shoyu)','Chicken Katsu Curry','Sushi Rolls (Maki)',
+    'Okonomiyaki','Kung Pao Chicken','Mapo Tofu','Pork Dumplings (Jiaozi)',
+    'Sweet and Sour Pork','Buuz','Beef Noodle Soup','Tteokbokki',
+  ],
+  Europe: [
+    'Spaghetti Carbonara','Spaghetti Bolognese','Margherita Pizza','Greek Salad',
+    'Mushroom Risotto','Ratatouille','Spanish Tortilla','Moussaka','Souvlaki',
+    'Lasagna','Quiche Lorraine','Coq au Vin','French Onion Soup','Paella Valenciana',
+    'Gazpacho','Bacalhau à Brás','Pastéis de Nata','Wiener Schnitzel',
+    'Bratwurst with Sauerkraut','Goulash','Pierogi','Borscht','Beef Stroganoff',
+    'Swedish Meatballs','Fish and Chips',"Shepherd's Pie",'Irish Stew',
+    'Cheese Fondue','Belgian Waffles','Stamppot','Smørrebrød',
+    'Lohikeitto (Salmon Soup)','Fårikål','Svíčková','Sarmale','Ćevapi',
+    'Shopska Salad','Pašticada',
+  ],
+  'Latin America & Caribbean': [
+    'Feijoada','Pão de Queijo','Argentine Chimichurri Steak','Beef Empanadas',
+    'Ceviche','Lomo Saltado','Arepas','Bandeja Paisa','Ropa Vieja','Jerk Chicken',
+    'Rice and Peas','Pastel de Choclo','Pupusas','Pepián','Gallo Pinto','Mofongo',
+    'Doubles','Griot','Salteñas','Locro de Papa','Chivito','Sopa Paraguaya',
+  ],
+  'Middle East & Central Asia': [
+    'Ghormeh Sabzi','Fesenjan','Joojeh Kabab','Tahdig (Crispy Persian Rice)',
+    'Hummus','Tabbouleh','Mansaf','Kabsa','Shawarma Chicken Wraps','Iskender Kebab',
+    'Menemen','Masgouf-Style Grilled Fish','Khachapuri','Plov','Sabich','Musakhan',
+    'Saltah','Machboos','Dolma (Stuffed Grape Leaves)','Beshbarmak','Shah Pilaf',
+    'Zereshk Polo ba Morgh','Kuku Sabzi','Mujaddara',
+  ],
+  'North America': [
+    'Beef Tacos','Classic Guacamole','Chocolate Chip Cookies','Fluffy Pancakes',
+    'Creamy Tomato Soup','Classic Cheeseburger','Mac and Cheese','BBQ Pulled Pork',
+    'Southern Fried Chicken','Poutine','Butter Tarts','Chicken Enchiladas',
+    'Chiles Rellenos','Poke Bowl','Pozole Rojo',
+  ],
+  Oceania: ['Meat Pie', 'Pavlova', 'Kokoda', 'Roast Lamb with Kumara'],
+  'South Asia': [
+    'Chicken Tikka Masala','Chana Masala','Momos','Butter Chicken','Palak Paneer',
+    'Chicken Biryani','Dal Tadka','Masala Dosa','Chicken Karahi','Nihari',
+    'Sri Lankan Chicken Curry','Kabuli Pulao','Beef Bhuna Khichuri','Ema Datshi',
+    'Mas Huni',
+  ],
+  'Southeast Asia': [
+    'Pad Thai','Green Curry','Tom Yum Goong','Massaman Curry','Pho Bo','Banh Mi',
+    'Fresh Spring Rolls (Goi Cuon)','Nasi Goreng','Beef Rendang','Nasi Lemak',
+    'Chicken Adobo','Pancit Canton','Hainanese Chicken Rice','Fish Amok',
+    'Larb Gai','Mohinga',
+  ],
+};
+
+for (const [region, titles] of Object.entries(REGION_MAP) as [RegionName, string[]][]) {
+  for (const title of titles) {
+    REGION_BY_TITLE[title] = region;
+  }
+}
+
+export const COUNTRY_FLAGS: Record<string, string> = {
+  Afghanistan: '🇦🇫', Algeria: '🇩🇿', Argentina: '🇦🇷', Armenia: '🇦🇲', Australia: '🇦🇺',
+  Austria: '🇦🇹', Azerbaijan: '🇦🇿', Bangladesh: '🇧🇩', Belgium: '🇧🇪', Bhutan: '🇧🇹',
+  Bolivia: '🇧🇴', Brazil: '🇧🇷', Bulgaria: '🇧🇬', Cambodia: '🇰🇭', Canada: '🇨🇦',
+  Chile: '🇨🇱', China: '🇨🇳', Colombia: '🇨🇴', 'Costa Rica': '🇨🇷', Croatia: '🇭🇷',
+  Cuba: '🇨🇺', 'Czech Republic': '🇨🇿', Denmark: '🇩🇰', Ecuador: '🇪🇨', Egypt: '🇪🇬',
+  'El Salvador': '🇸🇻', Ethiopia: '🇪🇹', Fiji: '🇫🇯', Finland: '🇫🇮', France: '🇫🇷',
+  Georgia: '🇬🇪', Germany: '🇩🇪', Ghana: '🇬🇭', Greece: '🇬🇷', Guatemala: '🇬🇹',
+  Haiti: '🇭🇹', Hungary: '🇭🇺', India: '🇮🇳', Indonesia: '🇮🇩', Iran: '🇮🇷',
+  Iraq: '🇮🇶', Ireland: '🇮🇪', Israel: '🇮🇱', Italy: '🇮🇹', Jamaica: '🇯🇲',
+  Japan: '🇯🇵', Jordan: '🇯🇴', Kazakhstan: '🇰🇿', Kenya: '🇰🇪', Korea: '🇰🇷',
+  Kuwait: '🇰🇼', Laos: '🇱🇦', Lebanon: '🇱🇧', Libya: '🇱🇾', Malaysia: '🇲🇾',
+  Maldives: '🇲🇻', Mexico: '🇲🇽', Mongolia: '🇲🇳', Morocco: '🇲🇦', Mozambique: '🇲🇿',
+  Myanmar: '🇲🇲', Nepal: '🇳🇵', Netherlands: '🇳🇱', 'New Zealand': '🇳🇿', Nigeria: '🇳🇬',
+  Norway: '🇳🇴', Pakistan: '🇵🇰', Palestine: '🇵🇸', Paraguay: '🇵🇾', Peru: '🇵🇪',
+  Philippines: '🇵🇭', Poland: '🇵🇱', Portugal: '🇵🇹', 'Puerto Rico': '🇵🇷', Romania: '🇷🇴',
+  Russia: '🇷🇺', 'Saudi Arabia': '🇸🇦', Senegal: '🇸🇳', Serbia: '🇷🇸', Singapore: '🇸🇬',
+  'South Africa': '🇿🇦', Spain: '🇪🇸', 'Sri Lanka': '🇱🇰', Sweden: '🇸🇪', Switzerland: '🇨🇭',
+  Syria: '🇸🇾', Taiwan: '🇹🇼', Tanzania: '🇹🇿', Thailand: '🇹🇭', 'Trinidad and Tobago': '🇹🇹',
+  Tunisia: '🇹🇳', Turkey: '🇹🇷', Uganda: '🇺🇬', Ukraine: '🇺🇦', 'United Kingdom': '🇬🇧',
+  Uruguay: '🇺🇾', USA: '🇺🇸', Uzbekistan: '🇺🇿', Venezuela: '🇻🇪', Vietnam: '🇻🇳',
+  Yemen: '🇾🇪',
+};
+
+export const FEATURED_PHOTOS: Record<string, string> = {
+  'Spaghetti Carbonara': 'images/feat-carbonara.jpg',
+  'Chicken Tikka Masala': 'images/feat-tikka-masala.jpg',
+  'Ramen (Shoyu)': 'images/feat-ramen.jpg',
+  'Beef Tacos': 'images/feat-tacos.jpg',
+  'Pad Thai': 'images/feat-pad-thai.jpg',
+  'Shakshuka': 'images/feat-shakshuka.jpg',
+  'Jollof Rice': 'images/feat-jollof.jpg',
+  'Pavlova': 'images/feat-pavlova.jpg',
+  'Ceviche': 'images/feat-ceviche.jpg',
+};
+
+export function inferArchetype(raw: RawRecipe): DishArchetype {
+  const t = `${raw.title} ${raw.summary}`.toLowerCase();
+  if (/(pavlova|cookie|tart|pastéis|waffle|pancake)/.test(t)) return 'dessert';
+  if (/(guacamole|hummus|fondue|mas huni)/.test(t)) return 'dip';
+  if (/(pizza|khachapuri|quiche|dosa|okonomiyaki|sopa paraguaya)/.test(t)) return 'pizza';
+  if (/(taco|enchilada|shawarma|rolex|sabich|doubles|pupusa|arepa|chiles rellenos)/.test(t)) return 'taco';
+  if (/(burger|banh mi|chivito|smørrebrød|pulled pork)/.test(t)) return 'sandwich';
+  if (/(dumpling|jiaozi|momo|pierogi|buuz|sushi|spring roll|empanada|salteña|dolma|sarmale|pão de queijo)/.test(t)) return 'dumpling';
+  if (/(salad|tabbouleh|ceviche|kokoda|larb|poke)/.test(t)) return 'salad';
+  if (/(spaghetti|pad thai|japchae|pancit|mac and cheese|beshbarmak|tteokbokki)/.test(t)) return 'pasta';
+  if (/(ramen|pho|soup|tom yum|borscht|gazpacho|mohinga|chorba|locro|pozole|lohikeitto|jjigae)/.test(t)) return 'soup';
+  if (/(shakshuka|tortilla|menemen|kuku sabzi|bacalhau)/.test(t)) return 'skillet';
+  if (/(lasagna|moussaka|bobotie|shepherd|pastel de choclo|meat pie)/.test(t)) return 'baked';
+  if (/(rice|biryani|risotto|paella|jollof|pilau|plov|pulao|kabsa|machboos|tahdig|nasi|bibimbap|koshari|gallo pinto|khichuri|mujaddara|mansaf|zereshk|shah pilaf|couscous)/.test(t)) return 'rice';
+  if (/(kebab|kabab|souvlaki|bulgogi|steak|jerk|peri-peri|grill|schnitzel|bratwurst|fish and chips|fried chicken|teriyaki|ćevapi|musakhan|roast lamb|griot|kelewele|mofongo|falafel|poutine|bandeja|katsu)/.test(t)) return 'grill';
+  return 'curry';
+}
+
+const MEAT_RE = /\b(beef|pork|chicken|lamb|veal|mutton|goat|bacon|pancetta|guanciale|ham|sausage|chorizo|bratwurst|lardons|steak|mince|shank|shoulder|breast|thigh|drumstick|ribeye|sirloin|tenderloin|chicharrón|linguiça|rookworst|meatball)\b/i;
+const SEAFOOD_RE = /\b(fish|salmon|tuna|cod|haddock|shrimp|prawn|anchov|carp|sea bass|catfish|tilapia|crayfish|fish sauce|oyster sauce)\b/i;
+const DAIRY_EGG_RE = /\b(egg|milk|cream|butter|cheese|yogurt|feta|paneer|mozzarella|parmesan|pecorino|cheddar|gruyère|emmental|ghee|buttermilk|sour cream|mayonnaise|honey|gelatin|sirene|ricotta|queso|jameed|curds)\b/i;
+const SPICY_RE = /\b(chili|chiles|jalapeño|scotch bonnet|bird's-eye|cayenne|gochujang|gochugaru|berbere|sichuan|habanero|ají|zhug|fiery|spicy|hot and sour|sambal|peri-peri)\b/i;
+
+export function inferDietary(raw: RawRecipe): DietaryTag[] {
+  const ingText = raw.ingredients.map((x) => x.item).join(' ');
+  const allText = `${raw.title} ${raw.summary} ${ingText}`;
+  const tags: DietaryTag[] = [];
+
+  const hasMeat = MEAT_RE.test(ingText);
+  const hasSeafood = SEAFOOD_RE.test(ingText);
+  const hasDairyOrEgg = DAIRY_EGG_RE.test(ingText);
+
+  if (/\bvegan\b/i.test(raw.summary) || (!hasMeat && !hasSeafood && !hasDairyOrEgg)) {
+    tags.push('Vegan', 'Vegetarian');
+  } else if (/\bvegetarian\b/i.test(raw.summary) || (!hasMeat && !hasSeafood)) {
+    tags.push('Vegetarian');
+  }
+
+  if (hasSeafood) tags.push('Seafood');
+  if (raw.timeMin <= 25) tags.push('Quick');
+  if (SPICY_RE.test(allText)) tags.push('Spicy');
+  if (/(one-pot|stew|curry|soup|tagine|risotto|paella|jollof|plov|pilau|chili|dal|shakshuka)/i.test(`${raw.title} ${raw.summary}`)) {
+    tags.push('One-Pot');
+  }
+  return tags;
+}
+
+export function inferDifficulty(raw: RawRecipe): 'Easy' | 'Medium' | 'Weekend' {
+  if (raw.timeMin >= 110 || raw.ingredients.length >= 13) return 'Weekend';
+  if (raw.timeMin <= 30 && raw.ingredients.length <= 10) return 'Easy';
+  return 'Medium';
+}
+
+export function slugify(title: string): string {
+  return title
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
+const ALL_RAW: RawRecipe[] = [
+  ...RECIPES_PART_1,
+  ...RECIPES_PART_2,
+  ...RECIPES_PART_3,
+  ...RECIPES_PART_4,
+];
+
+export const RECIPES: Recipe[] = ALL_RAW.map((raw) => {
+  const id = slugify(raw.title);
+  return {
+    ...raw,
+    id,
+    region: REGION_BY_TITLE[raw.title] || 'Europe',
+    flag: COUNTRY_FLAGS[raw.country] || '🌍',
+    archetype: inferArchetype(raw),
+    dietary: inferDietary(raw),
+    difficulty: inferDifficulty(raw),
+    photo: FEATURED_PHOTOS[raw.title] || `images/dishes/${id}.jpg`,
+  };
+});
+
+export const ALL_COUNTRIES: string[] = Array.from(
+  new Set(RECIPES.map((r) => r.country))
+).sort((a, b) => a.localeCompare(b));
+
+export const PANTRY_STAPLES = [
+  'chicken', 'beef', 'pork', 'lamb', 'shrimp', 'salmon', 'tofu', 'eggs',
+  'rice', 'spaghetti', 'noodles', 'potatoes', 'chickpeas', 'lentils', 'black beans',
+  'tomatoes', 'onion', 'garlic', 'ginger', 'carrot', 'spinach', 'bell pepper', 'avocado', 'mushrooms', 'cabbage', 'cucumber', 'eggplant',
+  'coconut milk', 'yogurt', 'heavy cream', 'butter', 'cheese', 'feta', 'parmesan',
+  'soy sauce', 'lemon', 'lime', 'cilantro', 'parsley', 'basil', 'cumin', 'paprika', 'garam masala', 'turmeric',
+];

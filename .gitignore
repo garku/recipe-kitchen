@@ -1,0 +1,8 @@
+node_modules/
+dist/
+video/node_modules/
+video/public/
+video/out/
+photo-manifest.json
+.DS_Store
+*.log
