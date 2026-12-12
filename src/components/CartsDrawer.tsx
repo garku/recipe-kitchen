@@ -3,16 +3,26 @@ import {
   Check,
   Copy,
   Download,
+  ExternalLink,
   Minus,
   Plus,
   Printer,
+  Settings2,
   Share2,
   ShoppingBasket,
+  Smartphone,
   Trash2,
   X,
 } from 'lucide-react';
 import type { AisleCategory, Recipe, ShoppingCart, UnitSystem } from '../types';
 import { buildAggregatedGroceries } from '../utils/culinary';
+import {
+  buildStoreItemUrl,
+  getActiveStore,
+  getAllStores,
+  shareToDeviceApp,
+  type StoreConfig,
+} from '../utils/groceryStores';
 import { buildShareUrl, createCartSharePayload } from '../utils/share';
 
 interface Props {
@@ -32,6 +42,9 @@ interface Props {
   recipeMap: Map<string, Recipe>;
   unitSystem: UnitSystem;
   onOpenRecipe: (recipe: Recipe) => void;
+  storeConfig: StoreConfig;
+  onChangeStoreConfig: (next: StoreConfig) => void;
+  onOpenStoreConfig: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -61,6 +74,9 @@ export const CartsDrawer: React.FC<Props> = ({
   recipeMap,
   unitSystem,
   onOpenRecipe,
+  storeConfig,
+  onChangeStoreConfig,
+  onOpenStoreConfig,
   onToast,
 }) => {
   const [newCartName, setNewCartName] = useState('');
@@ -148,6 +164,80 @@ export const CartsDrawer: React.FC<Props> = ({
     } catch {
       onToast('Could not copy share link.');
     }
+  };
+
+  const activeStore = getActiveStore(storeConfig);
+  const allStores = getAllStores(storeConfig);
+
+  const unpickedGroceries = groceries.filter((g) => !activeCart.checked[g.key]);
+  const unpickedCustoms = customItems
+    .map((text, idx) => ({ text, key: `custom:${idx}` }))
+    .filter((c) => !activeCart.checked[c.key]);
+
+  const buildPasteReadyList = () => {
+    const lines = [
+      ...unpickedGroceries.map((g) => `${g.qtyText === 'to taste' ? '' : `${g.qtyText} `}${g.name}`.trim()),
+      ...unpickedCustoms.map((c) => c.text),
+    ];
+    return lines.join('\n');
+  };
+
+  const handleOpenStoreForCart = async () => {
+    const pasteList = buildPasteReadyList();
+    if (!pasteList) {
+      onToast('All items are already checked off!');
+      return;
+    }
+
+    if (activeStore.isNativeShare) {
+      const res = await shareToDeviceApp(`${activeCart.name} — Grocery List`, pasteList);
+      onToast(
+        res === 'shared'
+          ? 'Opened your phone/laptop app picker!'
+          : 'Copied grocery list — paste into Reminders, Notes, Keep, or WhatsApp!'
+      );
+      return;
+    }
+
+    if (storeConfig.autoCopyListOnOpen) {
+      try {
+        await navigator.clipboard.writeText(pasteList);
+      } catch {
+        // ignore
+      }
+    }
+    const firstItem = unpickedGroceries[0]?.name || unpickedCustoms[0]?.text;
+    const url = firstItem ? buildStoreItemUrl(activeStore, firstItem) : activeStore.homeUrl;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    onToast(
+      storeConfig.autoCopyListOnOpen
+        ? `Copied ${unpickedGroceries.length + unpickedCustoms.length} items & opened ${activeStore.name}!`
+        : `Opened ${activeStore.name}!`
+    );
+  };
+
+  const handleShopNextItem = () => {
+    const nextG = unpickedGroceries[0];
+    const nextC = unpickedCustoms[0];
+    const targetName = nextG ? nextG.name : nextC ? nextC.text : null;
+    const targetKey = nextG ? nextG.key : nextC ? nextC.key : null;
+    if (!targetName || !targetKey) {
+      onToast('Every item in your basket is checked off!');
+      return;
+    }
+    window.open(buildStoreItemUrl(activeStore, targetName), '_blank', 'noopener,noreferrer');
+    onToggleChecked(activeCart.id, targetKey);
+    onToast(`Opened "${targetName}" in ${activeStore.shortName} & ticked it off!`);
+  };
+
+  const handleSendToDeviceApp = async () => {
+    const pasteList = buildPasteReadyList() || buildTextList();
+    const res = await shareToDeviceApp(`${activeCart.name} — Grocery List`, pasteList);
+    onToast(
+      res === 'shared'
+        ? 'Shared grocery list to your device app!'
+        : 'Copied paste-ready list for your phone/laptop app!'
+    );
   };
 
   const handleDownload = () => {
@@ -339,6 +429,74 @@ export const CartsDrawer: React.FC<Props> = ({
                   </div>
                 </div>
 
+                {/* Store & Delivery App Checkout Launcher */}
+                <div className="rounded-2xl border border-[var(--line-strong)] bg-[var(--bg-soft)]/70 p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-xs font-bold text-[var(--mute)]">Order via:</span>
+                      <select
+                        value={storeConfig.selectedStoreId}
+                        onChange={(e) => {
+                          if (e.target.value === '__config__') onOpenStoreConfig();
+                          else onChangeStoreConfig({ ...storeConfig, selectedStoreId: e.target.value });
+                        }}
+                        className="h-8 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-2.5 text-xs font-bold text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+                        aria-label="Select grocery delivery store or app"
+                      >
+                        {allStores.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.icon} {s.name}
+                          </option>
+                        ))}
+                        <option value="__config__">⚙ Add / Configure stores…</option>
+                      </select>
+                    </div>
+                    <button
+                      onClick={onOpenStoreConfig}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent)] hover:underline cursor-pointer"
+                    >
+                      <Settings2 className="h-3.5 w-3.5" />
+                      Config
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={handleOpenStoreForCart}
+                      disabled={unpickedGroceries.length + unpickedCustoms.length === 0}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-bold text-white shadow-xs disabled:opacity-40 hover:bg-[var(--accent-hover)] transition cursor-pointer"
+                    >
+                      <span>{activeStore.icon}</span>
+                      <span>
+                        {activeStore.isNativeShare
+                          ? `Send to App (${unpickedGroceries.length + unpickedCustoms.length})`
+                          : `Shop in ${activeStore.shortName}`}
+                      </span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </button>
+
+                    {!activeStore.isNativeShare && (
+                      <button
+                        onClick={handleShopNextItem}
+                        disabled={unpickedGroceries.length + unpickedCustoms.length === 0}
+                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-bold text-[var(--ink)] disabled:opacity-40 hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
+                        title={`Open next unpicked item in ${activeStore.name} and tick it off`}
+                      >
+                        Shop Next ↗
+                      </button>
+                    )}
+
+                    <button
+                      onClick={handleSendToDeviceApp}
+                      className="inline-flex items-center justify-center gap-1 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--sage)] hover:text-[var(--sage)] transition cursor-pointer"
+                      title="Open your phone or laptop app picker (Notes, Reminders, Keep, WhatsApp, AnyList)"
+                    >
+                      <Smartphone className="h-3.5 w-3.5" />
+                      App
+                    </button>
+                  </div>
+                </div>
+
                 {/* Progress bar */}
                 <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-soft-2)]">
                   <div
@@ -362,10 +520,10 @@ export const CartsDrawer: React.FC<Props> = ({
                           {items.map((item) => {
                             const done = Boolean(activeCart.checked[item.key]);
                             return (
-                              <li key={item.key}>
+                              <li key={item.key} className="flex items-center pr-2.5 hover:bg-[var(--bg-soft)]/50 transition">
                                 <button
                                   onClick={() => onToggleChecked(activeCart.id, item.key)}
-                                  className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-[var(--bg-soft)]/50 cursor-pointer ${
+                                  className={`flex flex-1 items-center gap-3 px-4 py-2.5 text-left cursor-pointer ${
                                     done ? 'opacity-45' : ''
                                   }`}
                                 >
@@ -385,6 +543,18 @@ export const CartsDrawer: React.FC<Props> = ({
                                     {item.name}
                                   </span>
                                 </button>
+                                {!activeStore.isNativeShare && (
+                                  <a
+                                    href={buildStoreItemUrl(activeStore, item.name)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="rounded-lg p-1.5 text-[var(--mute)] hover:bg-[var(--bg-elevated)] hover:text-[var(--accent)] transition"
+                                    title={`Buy "${item.name}" on ${activeStore.name}`}
+                                    aria-label={`Search ${item.name} on ${activeStore.name}`}
+                                  >
+                                    <ExternalLink className="h-3.5 w-3.5" />
+                                  </a>
+                                )}
                               </li>
                             );
                           })}

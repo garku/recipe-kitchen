@@ -5,12 +5,14 @@ import {
   Check,
   ChefHat,
   Clock,
+  ExternalLink,
   Flame,
   Heart,
   Minus,
   Play,
   Plus,
   Printer,
+  Settings2,
   Share2,
   ShoppingBasket,
   StickyNote,
@@ -26,6 +28,13 @@ import {
   formatTime,
 } from '../utils/culinary';
 import { estimateRecipeNutrition, getIngredientSubstitution } from '../utils/culinaryIntel';
+import {
+  buildStoreItemUrl,
+  getActiveStore,
+  getAllStores,
+  shareToDeviceApp,
+  type StoreConfig,
+} from '../utils/groceryStores';
 import { buildShareUrl } from '../utils/share';
 import { DishIllustration } from './DishIllustration';
 
@@ -47,6 +56,9 @@ interface Props {
   onStartTimer: (label: string, seconds: number, recipeTitle: string) => void;
   onOpenCookMode: (recipe: Recipe, servings: number) => void;
   onQuickAddMealPlan: (recipe: Recipe, servings: number) => void;
+  storeConfig: StoreConfig;
+  onChangeStoreConfig: (next: StoreConfig) => void;
+  onOpenStoreConfig: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -68,6 +80,9 @@ export const RecipeDrawer: React.FC<Props> = ({
   onStartTimer,
   onOpenCookMode,
   onQuickAddMealPlan,
+  storeConfig,
+  onChangeStoreConfig,
+  onOpenStoreConfig,
   onToast,
 }) => {
   const [servings, setServings] = useState(4);
@@ -115,6 +130,9 @@ export const RecipeDrawer: React.FC<Props> = ({
 
   if (!recipe || !nutrition) return null;
 
+  const activeStore = getActiveStore(storeConfig);
+  const allStores = getAllStores(storeConfig);
+
   const handleAdd = () => {
     if (selectedCart === '__new__') {
       const name = newCartName.trim() || 'Weekend Groceries';
@@ -123,6 +141,41 @@ export const RecipeDrawer: React.FC<Props> = ({
     } else {
       onAddToCart(recipe.id, servings, selectedCart);
     }
+  };
+
+  const handleAddAndShop = async () => {
+    handleAdd();
+    const unpicked = scaledIngredients.filter((_, idx) => !checkedIngs[idx]);
+    const listText = unpicked
+      .map((i) => `${i.qtyText === 'to taste' ? '' : `${i.qtyText} `}${i.itemText}`.trim())
+      .join('\n');
+
+    if (activeStore.isNativeShare) {
+      const res = await shareToDeviceApp(`${recipe.title} (${servings} servings) — Ingredients`, listText);
+      onToast(
+        res === 'shared'
+          ? `Sent ${unpicked.length} ingredients to your device app!`
+          : `Copied ${unpicked.length} ingredients — paste into your preferred app!`
+      );
+      return;
+    }
+
+    if (storeConfig.autoCopyListOnOpen) {
+      try {
+        await navigator.clipboard.writeText(listText);
+      } catch {
+        // ignore
+      }
+    }
+    const targetUrl = unpicked[0]
+      ? buildStoreItemUrl(activeStore, unpicked[0].itemText)
+      : activeStore.homeUrl;
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    onToast(
+      storeConfig.autoCopyListOnOpen
+        ? `Added to cart, copied list & opened ${activeStore.shortName}!`
+        : `Added to cart & opened ${activeStore.shortName}!`
+    );
   };
 
   const handleShare = async () => {
@@ -438,6 +491,19 @@ export const RecipeDrawer: React.FC<Props> = ({
                             Swap
                           </button>
                         )}
+
+                        {!activeStore.isNativeShare && (
+                          <a
+                            href={buildStoreItemUrl(activeStore, ing.itemText)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="no-print inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 text-[var(--mute)] hover:bg-[var(--bg-soft)] hover:text-[var(--accent)] transition"
+                            title={`Search "${ing.itemText}" on ${activeStore.name}`}
+                            aria-label={`Buy ${ing.itemText} on ${activeStore.name}`}
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        )}
                       </div>
 
                       {ing.sub && swapOpen && (
@@ -559,13 +625,46 @@ export const RecipeDrawer: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Sticky Add-to-Cart Footer */}
-        <div className="no-print border-t border-[var(--line)] bg-[var(--bg-elevated)] px-5 py-4 shadow-[0_-8px_24px_rgba(0,0,0,0.06)]">
-          <div className="flex flex-wrap items-center gap-2.5">
+        {/* Sticky Add-to-Cart & Store Selector Footer */}
+        <div className="no-print border-t border-[var(--line)] bg-[var(--bg-elevated)] px-5 py-3.5 shadow-[0_-8px_24px_rgba(0,0,0,0.06)] space-y-2.5">
+          {/* Store / App quick config strip */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-bold text-[var(--mute)] shrink-0">Shop with:</span>
+              <select
+                value={storeConfig.selectedStoreId}
+                onChange={(e) => {
+                  if (e.target.value === '__config__') {
+                    onOpenStoreConfig();
+                  } else {
+                    onChangeStoreConfig({ ...storeConfig, selectedStoreId: e.target.value });
+                  }
+                }}
+                className="h-8 rounded-lg border border-[var(--line-strong)] bg-[var(--bg-soft)] px-2.5 text-xs font-bold text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+                aria-label="Choose grocery store or app"
+              >
+                {allStores.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.icon} {s.name}
+                  </option>
+                ))}
+                <option value="__config__">⚙ Configure / Add custom app…</option>
+              </select>
+            </div>
+            <button
+              onClick={onOpenStoreConfig}
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent)] hover:underline cursor-pointer"
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+              All Stores & Apps
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <select
               value={selectedCart}
               onChange={(e) => setSelectedCart(e.target.value)}
-              className="h-11 min-w-[160px] flex-1 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-soft)] px-3.5 text-sm font-semibold text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+              className="h-11 min-w-[140px] flex-1 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-soft)] px-3 text-sm font-semibold text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
               aria-label="Choose shopping cart"
             >
               {carts.map((c) => (
@@ -582,16 +681,26 @@ export const RecipeDrawer: React.FC<Props> = ({
                 value={newCartName}
                 onChange={(e) => setNewCartName(e.target.value)}
                 placeholder="Cart name (e.g. Friday Dinner)"
-                className="h-11 flex-1 min-w-[160px] rounded-xl border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-3.5 text-sm focus:border-[var(--accent)] focus:outline-none"
+                className="h-11 flex-1 min-w-[150px] rounded-xl border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-3 text-sm focus:border-[var(--accent)] focus:outline-none"
               />
             )}
 
             <button
               onClick={handleAdd}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-bold text-white shadow-sm hover:bg-[var(--accent-hover)] transition cursor-pointer"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[var(--accent-hover)] transition cursor-pointer"
             >
               <ShoppingBasket className="h-4 w-4" />
-              Add ({servings} {servings === 1 ? 'serving' : 'servings'})
+              Add ({servings}p)
+            </button>
+
+            <button
+              onClick={handleAddAndShop}
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[var(--ink)] px-4 text-xs sm:text-sm font-bold text-[var(--bg-elevated)] shadow-sm hover:opacity-90 transition cursor-pointer"
+              title={`Add to cart and open in ${activeStore.name}`}
+            >
+              <span>{activeStore.icon}</span>
+              <span>{activeStore.isNativeShare ? 'Send to App' : `Buy on ${activeStore.shortName}`}</span>
+              <ExternalLink className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>

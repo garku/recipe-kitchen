@@ -18,6 +18,7 @@ import {
   ShoppingBasket,
   SlidersHorizontal,
   Sparkles,
+  Store,
   Sun,
   UtensilsCrossed,
   X,
@@ -45,6 +46,8 @@ import { FloatingTimers } from './components/FloatingTimers';
 import { CommandPalette } from './components/CommandPalette';
 import { CookbookPrintModal } from './components/CookbookPrintModal';
 import { VideoTrailerModal } from './components/VideoTrailerModal';
+import { StoreConfigModal } from './components/StoreConfigModal';
+import { DEFAULT_STORE_CONFIG, getActiveStore, type StoreConfig } from './utils/groceryStores';
 import { parseShareHash } from './utils/share';
 
 type ViewMode = 'explore' | 'atlas' | 'pantry' | 'planner';
@@ -96,6 +99,9 @@ export default function App() {
   const [cookedOrder, setCookedOrder] = useState<string[]>(() => loadLS('rk_cooked_order', []));
   const [notes, setNotes] = useState<Record<string, string>>(() => loadLS('rk_notes', {}));
   const [mealPlan, setMealPlan] = useState<MealPlanSlot[]>(() => loadLS('rk_meal_plan', []));
+  const [storeConfig, setStoreConfig] = useState<StoreConfig>(() =>
+    loadLS('rk_store_config', DEFAULT_STORE_CONFIG)
+  );
 
   // Navigation & filter state
   const [view, setView] = useState<ViewMode>('explore');
@@ -113,6 +119,7 @@ export default function App() {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [cookbookOpen, setCookbookOpen] = useState(false);
   const [trailerOpen, setTrailerOpen] = useState(false);
+  const [storeConfigOpen, setStoreConfigOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
 
   // Live timers & toast
@@ -141,6 +148,7 @@ export default function App() {
   useEffect(() => localStorage.setItem('rk_cooked_order', JSON.stringify(cookedOrder)), [cookedOrder]);
   useEffect(() => localStorage.setItem('rk_notes', JSON.stringify(notes)), [notes]);
   useEffect(() => localStorage.setItem('rk_meal_plan', JSON.stringify(mealPlan)), [mealPlan]);
+  useEffect(() => localStorage.setItem('rk_store_config', JSON.stringify(storeConfig)), [storeConfig]);
 
   // Global keyboard shortcut for Command Palette (Ctrl+K or /)
   useEffect(() => {
@@ -582,6 +590,15 @@ export default function App() {
               <kbd className="font-mono-num rounded bg-[var(--bg-soft)] px-1.5 py-0.5 text-[10px] font-bold">
                 ⌘K
               </kbd>
+            </button>
+
+            <button
+              onClick={() => setStoreConfigOpen(true)}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-bold hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
+              title="Configure Grocery Store / App (Walmart, Instacart, Superstore, Phone/Laptop App)"
+            >
+              <Store className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <span className="hidden xl:inline">{getActiveStore(storeConfig).shortName}</span>
             </button>
 
             <button
@@ -1186,6 +1203,18 @@ export default function App() {
         onStartTimer={startTimer}
         onOpenCookMode={(rec, srv) => setCookMode({ recipe: rec, servings: srv })}
         onQuickAddMealPlan={quickAddMealPlan}
+        storeConfig={storeConfig}
+        onChangeStoreConfig={setStoreConfig}
+        onOpenStoreConfig={() => setStoreConfigOpen(true)}
+        onToast={showToast}
+      />
+
+      {/* Grocery Store & App Config Modal */}
+      <StoreConfigModal
+        open={storeConfigOpen}
+        onClose={() => setStoreConfigOpen(false)}
+        config={storeConfig}
+        onChange={setStoreConfig}
         onToast={showToast}
       />
 
@@ -1230,6 +1259,9 @@ export default function App() {
         recipeMap={recipeMap}
         unitSystem={unitSystem}
         onOpenRecipe={setOpenRecipe}
+        storeConfig={storeConfig}
+        onChangeStoreConfig={setStoreConfig}
+        onOpenStoreConfig={() => setStoreConfigOpen(true)}
         onToast={showToast}
       />
 
