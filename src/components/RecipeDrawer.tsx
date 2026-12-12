@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Flame,
   Heart,
+  Loader2,
   Minus,
   Play,
   Plus,
@@ -19,6 +20,7 @@ import {
   Timer,
   Users,
   X,
+  Zap,
 } from 'lucide-react';
 import type { Recipe, ShoppingCart, UnitSystem } from '../types';
 import {
@@ -35,6 +37,7 @@ import {
   shareToDeviceApp,
   type StoreConfig,
 } from '../utils/groceryStores';
+import { createInstacartRecipeCheckout, isValidProxyUrl } from '../utils/instacartCheckout';
 import { buildShareUrl } from '../utils/share';
 import { DishIllustration } from './DishIllustration';
 
@@ -58,7 +61,7 @@ interface Props {
   onQuickAddMealPlan: (recipe: Recipe, servings: number) => void;
   storeConfig: StoreConfig;
   onChangeStoreConfig: (next: StoreConfig) => void;
-  onOpenStoreConfig: () => void;
+  onOpenStoreConfig: (focusAutoFill?: boolean) => void;
   onToast: (msg: string) => void;
 }
 
@@ -93,6 +96,7 @@ export const RecipeDrawer: React.FC<Props> = ({
   const [newCartName, setNewCartName] = useState('');
   const [noteDraft, setNoteDraft] = useState('');
   const [showNotes, setShowNotes] = useState(false);
+  const [autoFilling, setAutoFilling] = useState(false);
 
   useEffect(() => {
     if (recipe) {
@@ -132,6 +136,7 @@ export const RecipeDrawer: React.FC<Props> = ({
 
   const activeStore = getActiveStore(storeConfig);
   const allStores = getAllStores(storeConfig);
+  const hasAutoFillProxy = isValidProxyUrl(storeConfig.instacartProxyUrl);
 
   const handleAdd = () => {
     if (selectedCart === '__new__') {
@@ -140,6 +145,39 @@ export const RecipeDrawer: React.FC<Props> = ({
       setNewCartName('');
     } else {
       onAddToCart(recipe.id, servings, selectedCart);
+    }
+  };
+
+  const handleAutoFillCheckout = async () => {
+    if (!hasAutoFillProxy) {
+      onOpenStoreConfig(true);
+      onToast('Connect your free Instacart Worker URL to auto-fill all store items & go straight to payment!');
+      return;
+    }
+
+    handleAdd();
+    setAutoFilling(true);
+    // Open tab synchronously inside click handler to avoid popup blockers
+    const popup = window.open('', '_blank', 'noopener,noreferrer');
+    try {
+      const result = await createInstacartRecipeCheckout({
+        proxyUrl: storeConfig.instacartProxyUrl,
+        recipe,
+        servings,
+        unitSystem,
+        excludeIndexes: checkedIngs,
+      });
+      if (popup && !popup.closed) {
+        popup.location.href = result.url;
+      } else {
+        window.open(result.url, '_blank', 'noopener,noreferrer');
+      }
+      onToast(`All ingredients matched! Ready to add to store cart & pay.`);
+    } catch (err) {
+      if (popup && !popup.closed) popup.close();
+      onToast(err instanceof Error ? err.message : 'Auto-fill checkout failed.');
+    } finally {
+      setAutoFilling(false);
     }
   };
 
@@ -652,7 +690,7 @@ export const RecipeDrawer: React.FC<Props> = ({
               </select>
             </div>
             <button
-              onClick={onOpenStoreConfig}
+              onClick={() => onOpenStoreConfig(false)}
               className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent)] hover:underline cursor-pointer"
             >
               <Settings2 className="h-3.5 w-3.5" />
@@ -664,7 +702,7 @@ export const RecipeDrawer: React.FC<Props> = ({
             <select
               value={selectedCart}
               onChange={(e) => setSelectedCart(e.target.value)}
-              className="h-11 min-w-[140px] flex-1 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-soft)] px-3 text-sm font-semibold text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+              className="h-11 min-w-[130px] flex-1 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-soft)] px-3 text-sm font-semibold text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
               aria-label="Choose shopping cart"
             >
               {carts.map((c) => (
@@ -687,7 +725,7 @@ export const RecipeDrawer: React.FC<Props> = ({
 
             <button
               onClick={handleAdd}
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[var(--accent-hover)] transition cursor-pointer"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[var(--accent-hover)] transition cursor-pointer"
             >
               <ShoppingBasket className="h-4 w-4" />
               Add ({servings}p)
@@ -695,12 +733,26 @@ export const RecipeDrawer: React.FC<Props> = ({
 
             <button
               onClick={handleAddAndShop}
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[var(--ink)] px-4 text-xs sm:text-sm font-bold text-[var(--bg-elevated)] shadow-sm hover:opacity-90 transition cursor-pointer"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-soft)] px-3.5 text-xs sm:text-sm font-bold text-[var(--ink)] hover:border-[var(--accent)] transition cursor-pointer"
               title={`Add to cart and open in ${activeStore.name}`}
             >
               <span>{activeStore.icon}</span>
-              <span>{activeStore.isNativeShare ? 'Send to App' : `Buy on ${activeStore.shortName}`}</span>
+              <span>{activeStore.isNativeShare ? 'App' : activeStore.shortName}</span>
               <ExternalLink className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              onClick={handleAutoFillCheckout}
+              disabled={autoFilling}
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-60 transition cursor-pointer"
+              title="Auto-match every ingredient to real in-stock store portions (Walmart, Superstore, Costco, Instacart) and go straight to payment"
+            >
+              {autoFilling ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Zap className="h-4 w-4 fill-current" />
+              )}
+              <span>{hasAutoFillProxy ? 'Auto-Fill & Pay' : 'Auto-Fill Cart'}</span>
             </button>
           </div>
         </div>

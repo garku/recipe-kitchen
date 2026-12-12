@@ -155,12 +155,15 @@ export interface StoreConfig {
   selectedStoreId: string;
   customStores: GroceryStoreApp[];
   autoCopyListOnOpen: boolean;
+  /** Optional Cloudflare Worker proxy URL for 1-click Instacart Auto-Fill Checkout */
+  instacartProxyUrl: string;
 }
 
 export const DEFAULT_STORE_CONFIG: StoreConfig = {
   selectedStoreId: 'instacart',
   customStores: [],
   autoCopyListOnOpen: true,
+  instacartProxyUrl: '',
 };
 
 export function getAllStores(config: StoreConfig): GroceryStoreApp[] {

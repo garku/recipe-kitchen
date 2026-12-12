@@ -4,6 +4,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Loader2,
   Minus,
   Plus,
   Printer,
@@ -13,6 +14,7 @@ import {
   Smartphone,
   Trash2,
   X,
+  Zap,
 } from 'lucide-react';
 import type { AisleCategory, Recipe, ShoppingCart, UnitSystem } from '../types';
 import { buildAggregatedGroceries } from '../utils/culinary';
@@ -23,6 +25,7 @@ import {
   shareToDeviceApp,
   type StoreConfig,
 } from '../utils/groceryStores';
+import { createInstacartCartCheckout, isValidProxyUrl } from '../utils/instacartCheckout';
 import { buildShareUrl, createCartSharePayload } from '../utils/share';
 
 interface Props {
@@ -44,7 +47,7 @@ interface Props {
   onOpenRecipe: (recipe: Recipe) => void;
   storeConfig: StoreConfig;
   onChangeStoreConfig: (next: StoreConfig) => void;
-  onOpenStoreConfig: () => void;
+  onOpenStoreConfig: (focusAutoFill?: boolean) => void;
   onToast: (msg: string) => void;
 }
 
@@ -83,6 +86,7 @@ export const CartsDrawer: React.FC<Props> = ({
   const [customItem, setCustomItem] = useState('');
   const [groupMode, setGroupMode] = useState<'aisle' | 'flat'>('aisle');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [autoFilling, setAutoFilling] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -168,11 +172,51 @@ export const CartsDrawer: React.FC<Props> = ({
 
   const activeStore = getActiveStore(storeConfig);
   const allStores = getAllStores(storeConfig);
+  const hasAutoFillProxy = isValidProxyUrl(storeConfig.instacartProxyUrl);
 
   const unpickedGroceries = groceries.filter((g) => !activeCart.checked[g.key]);
   const unpickedCustoms = customItems
     .map((text, idx) => ({ text, key: `custom:${idx}` }))
     .filter((c) => !activeCart.checked[c.key]);
+  const unpickedTotal = unpickedGroceries.length + unpickedCustoms.length;
+
+  const handleAutoFillCartCheckout = async () => {
+    if (!hasAutoFillProxy) {
+      onOpenStoreConfig(true);
+      onToast('Connect your free Instacart Worker URL to auto-fill all store items & go straight to payment!');
+      return;
+    }
+    if (unpickedTotal === 0) {
+      onToast('All items are already checked off!');
+      return;
+    }
+
+    setAutoFilling(true);
+    const popup = window.open('', '_blank', 'noopener,noreferrer');
+    try {
+      const firstRecipePhoto = activeCart.items[0]
+        ? recipeMap.get(activeCart.items[0].recipeId)?.photo
+        : undefined;
+      const result = await createInstacartCartCheckout({
+        proxyUrl: storeConfig.instacartProxyUrl,
+        cartName: activeCart.name,
+        groceries: unpickedGroceries,
+        customItems: unpickedCustoms.map((c) => c.text),
+        heroPhoto: firstRecipePhoto,
+      });
+      if (popup && !popup.closed) {
+        popup.location.href = result.url;
+      } else {
+        window.open(result.url, '_blank', 'noopener,noreferrer');
+      }
+      onToast(`Matched all ${unpickedTotal} items! Ready to add to cart & pay.`);
+    } catch (err) {
+      if (popup && !popup.closed) popup.close();
+      onToast(err instanceof Error ? err.message : 'Auto-fill checkout failed.');
+    } finally {
+      setAutoFilling(false);
+    }
+  };
 
   const buildPasteReadyList = () => {
     const lines = [
@@ -452,13 +496,31 @@ export const CartsDrawer: React.FC<Props> = ({
                       </select>
                     </div>
                     <button
-                      onClick={onOpenStoreConfig}
+                      onClick={() => onOpenStoreConfig(false)}
                       className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent)] hover:underline cursor-pointer"
                     >
                       <Settings2 className="h-3.5 w-3.5" />
                       Config
                     </button>
                   </div>
+
+                  {/* Primary 1-Click Auto-Fill Store Cart & Pay CTA */}
+                  <button
+                    onClick={handleAutoFillCartCheckout}
+                    disabled={autoFilling || (hasAutoFillProxy && unpickedTotal === 0)}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2.5 text-xs font-bold text-white shadow-xs disabled:opacity-45 hover:bg-emerald-800 transition cursor-pointer"
+                  >
+                    {autoFilling ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Zap className="h-4 w-4 fill-current" />
+                    )}
+                    <span>
+                      {hasAutoFillProxy
+                        ? `Auto-Fill All ${unpickedTotal} Items & Pay (Walmart / Superstore / Instacart)`
+                        : 'Enable 1-Click Auto-Fill Cart & Pay (All Items Ready to Pay)'}
+                    </span>
+                  </button>
 
                   <div className="flex flex-wrap gap-2">
                     <button

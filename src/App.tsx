@@ -99,9 +99,10 @@ export default function App() {
   const [cookedOrder, setCookedOrder] = useState<string[]>(() => loadLS('rk_cooked_order', []));
   const [notes, setNotes] = useState<Record<string, string>>(() => loadLS('rk_notes', {}));
   const [mealPlan, setMealPlan] = useState<MealPlanSlot[]>(() => loadLS('rk_meal_plan', []));
-  const [storeConfig, setStoreConfig] = useState<StoreConfig>(() =>
-    loadLS('rk_store_config', DEFAULT_STORE_CONFIG)
-  );
+  const [storeConfig, setStoreConfig] = useState<StoreConfig>(() => ({
+    ...DEFAULT_STORE_CONFIG,
+    ...loadLS<Partial<StoreConfig>>('rk_store_config', DEFAULT_STORE_CONFIG),
+  }));
 
   // Navigation & filter state
   const [view, setView] = useState<ViewMode>('explore');
@@ -120,7 +121,13 @@ export default function App() {
   const [cookbookOpen, setCookbookOpen] = useState(false);
   const [trailerOpen, setTrailerOpen] = useState(false);
   const [storeConfigOpen, setStoreConfigOpen] = useState(false);
+  const [storeConfigFocusAutoFill, setStoreConfigFocusAutoFill] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
+
+  const openStoreConfigModal = (focusAutoFill = false) => {
+    setStoreConfigFocusAutoFill(focusAutoFill);
+    setStoreConfigOpen(true);
+  };
 
   // Live timers & toast
   const [timers, setTimers] = useState<ActiveTimer[]>([]);
@@ -593,7 +600,7 @@ export default function App() {
             </button>
 
             <button
-              onClick={() => setStoreConfigOpen(true)}
+              onClick={() => openStoreConfigModal(false)}
               className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-bold hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
               title="Configure Grocery Store / App (Walmart, Instacart, Superstore, Phone/Laptop App)"
             >
@@ -1205,14 +1212,18 @@ export default function App() {
         onQuickAddMealPlan={quickAddMealPlan}
         storeConfig={storeConfig}
         onChangeStoreConfig={setStoreConfig}
-        onOpenStoreConfig={() => setStoreConfigOpen(true)}
+        onOpenStoreConfig={openStoreConfigModal}
         onToast={showToast}
       />
 
       {/* Grocery Store & App Config Modal */}
       <StoreConfigModal
         open={storeConfigOpen}
-        onClose={() => setStoreConfigOpen(false)}
+        focusAutoFill={storeConfigFocusAutoFill}
+        onClose={() => {
+          setStoreConfigOpen(false);
+          setStoreConfigFocusAutoFill(false);
+        }}
         config={storeConfig}
         onChange={setStoreConfig}
         onToast={showToast}
@@ -1261,7 +1272,7 @@ export default function App() {
         onOpenRecipe={setOpenRecipe}
         storeConfig={storeConfig}
         onChangeStoreConfig={setStoreConfig}
-        onOpenStoreConfig={() => setStoreConfigOpen(true)}
+        onOpenStoreConfig={openStoreConfigModal}
         onToast={showToast}
       />
 

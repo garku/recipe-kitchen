@@ -3,6 +3,8 @@ dist/
 video/node_modules/
 video/public/
 video/out/
+worker/node_modules/
+worker/.wrangler/
 photo-manifest.json
 .DS_Store
 *.log

@@ -1,0 +1,13 @@
+name = "recipe-kitchen-instacart-proxy"
+main = "src/index.ts"
+compatibility_date = "2025-05-01"
+
+[vars]
+# Use "dev" while testing with an Instacart Developer Platform sandbox key,
+# then switch to "prod" once your production Instacart API key is approved.
+INSTACART_ENV = "dev"
+# Optional comma-separated extra allowed origins (in addition to garku.github.io & localhost)
+ALLOWED_ORIGINS = ""
+
+# Set your secret key securely via CLI (never commit it here):
+#   npx wrangler secret put INSTACART_API_KEY

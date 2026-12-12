@@ -1,13 +1,34 @@
-import React, { useEffect, useState } from 'react';
-import { Check, ExternalLink, Plus, Smartphone, Store, Trash2, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Loader2,
+  Plus,
+  ShieldCheck,
+  Smartphone,
+  Store,
+  Trash2,
+  X,
+  Zap,
+} from 'lucide-react';
 import {
   getAllStores,
   type GroceryStoreApp,
   type StoreConfig,
 } from '../utils/groceryStores';
+import {
+  isValidProxyUrl,
+  normalizeProxyUrl,
+  testInstacartProxy,
+  type InstacartProxyHealth,
+} from '../utils/instacartCheckout';
 
 interface Props {
   open: boolean;
+  focusAutoFill?: boolean;
   onClose: () => void;
   config: StoreConfig;
   onChange: (next: StoreConfig) => void;
@@ -16,6 +37,7 @@ interface Props {
 
 export const StoreConfigModal: React.FC<Props> = ({
   open,
+  focusAutoFill = false,
   onClose,
   config,
   onChange,
@@ -25,6 +47,24 @@ export const StoreConfigModal: React.FC<Props> = ({
   const [showCustomForm, setShowCustomForm] = useState(false);
   const [customName, setCustomName] = useState('');
   const [customUrl, setCustomUrl] = useState('');
+
+  const [proxyDraft, setProxyDraft] = useState(config.instacartProxyUrl || '');
+  const [showSetupGuide, setShowSetupGuide] = useState(false);
+  const [testingProxy, setTestingProxy] = useState(false);
+  const [healthResult, setHealthResult] = useState<InstacartProxyHealth | null>(null);
+  const autoFillRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setProxyDraft(config.instacartProxyUrl || '');
+    setHealthResult(null);
+    if (focusAutoFill) {
+      setShowSetupGuide(true);
+      requestAnimationFrame(() => {
+        autoFillRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }, [open, focusAutoFill, config.instacartProxyUrl]);
 
   useEffect(() => {
     if (!open) return;
@@ -48,6 +88,35 @@ export const StoreConfigModal: React.FC<Props> = ({
   const handleSelect = (store: GroceryStoreApp) => {
     onChange({ ...config, selectedStoreId: store.id });
     onToast(`Default grocery app set to ${store.name}`);
+  };
+
+  const handleSaveProxy = () => {
+    const normalized = normalizeProxyUrl(proxyDraft);
+    if (normalized && !isValidProxyUrl(normalized)) {
+      onToast('Please enter a valid https:// Cloudflare Worker URL.');
+      return;
+    }
+    setProxyDraft(normalized);
+    onChange({ ...config, instacartProxyUrl: normalized });
+    onToast(
+      normalized
+        ? 'Saved Instacart Auto-Fill Checkout proxy URL!'
+        : 'Cleared Instacart Auto-Fill proxy URL.'
+    );
+  };
+
+  const handleTestProxy = async () => {
+    const normalized = normalizeProxyUrl(proxyDraft);
+    setTestingProxy(true);
+    setHealthResult(null);
+    const result = await testInstacartProxy(normalized);
+    setHealthResult(result);
+    setTestingProxy(false);
+    if (result.ok && result.configured) {
+      setProxyDraft(normalized);
+      onChange({ ...config, instacartProxyUrl: normalized });
+      onToast(`Connected to Instacart Auto-Fill (${result.env})!`);
+    }
   };
 
   const handleAddCustom = (e: React.FormEvent) => {
@@ -93,6 +162,8 @@ export const StoreConfigModal: React.FC<Props> = ({
     onToast('Removed custom store');
   };
 
+  const proxyActive = Boolean(config.instacartProxyUrl && isValidProxyUrl(config.instacartProxyUrl));
+
   return (
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center p-4"
@@ -105,7 +176,7 @@ export const StoreConfigModal: React.FC<Props> = ({
         onClick={onClose}
       />
 
-      <div className="animate-scale-in relative z-10 flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--line-strong)] bg-[var(--bg-elevated)] text-[var(--ink)] shadow-[var(--shadow-lg)]">
+      <div className="animate-scale-in relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--line-strong)] bg-[var(--bg-elevated)] text-[var(--ink)] shadow-[var(--shadow-lg)]">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--line)] px-6 py-4">
           <div className="flex items-center gap-3">
@@ -117,7 +188,7 @@ export const StoreConfigModal: React.FC<Props> = ({
                 Grocery Store & App Config
               </h2>
               <p className="text-xs text-[var(--mute)]">
-                Choose Walmart, Instacart, Superstore, or any app on your phone or laptop
+                Choose Walmart, Instacart, Superstore, device apps, or enable 1-click Auto-Fill & Pay
               </p>
             </div>
           </div>
@@ -159,8 +230,148 @@ export const StoreConfigModal: React.FC<Props> = ({
           </label>
         </div>
 
-        {/* Store Grid */}
+        {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-5">
+          {/* One-Click Auto-Fill Store Cart & Pay (Instacart IDP API) */}
+          <div
+            ref={autoFillRef}
+            className={`rounded-2xl border p-4 space-y-3 transition ${
+              focusAutoFill
+                ? 'border-emerald-600 bg-emerald-500/10 ring-2 ring-emerald-500/35'
+                : 'border-emerald-600/35 bg-emerald-500/[0.06]'
+            }`}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex items-start gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-xs">
+                  <Zap className="h-4 w-4 fill-current" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-bold">One-Click Auto-Fill Cart & Pay</h3>
+                    {healthResult?.ok && healthResult.configured ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Live ({healthResult.env})
+                      </span>
+                    ) : proxyActive ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                        Configured
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                        Setup Required
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-xs leading-snug text-[var(--ink-soft)]">
+                    Matches every ingredient to real in-stock store portions across <strong>Walmart, Superstore, Costco, No Frills, Metro & Kroger</strong> via the official Instacart Developer Platform — click once to add all items and go straight to payment.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="url"
+                value={proxyDraft}
+                onChange={(e) => setProxyDraft(e.target.value)}
+                placeholder="https://recipe-kitchen-instacart-proxy.<you>.workers.dev"
+                className="h-10 flex-1 rounded-xl border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-3 text-xs font-mono-num focus:border-emerald-600 focus:outline-none"
+                aria-label="Instacart Auto-Fill Worker Proxy URL"
+              />
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleTestProxy}
+                  disabled={testingProxy || !proxyDraft.trim()}
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-emerald-700/40 bg-[var(--bg-elevated)] px-3.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 disabled:opacity-45 hover:bg-emerald-500/10 transition cursor-pointer"
+                >
+                  {testingProxy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                  )}
+                  Test
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveProxy}
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-emerald-700 px-4 text-xs font-bold text-white hover:bg-emerald-800 transition cursor-pointer"
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+
+            {healthResult && (
+              <div
+                className={`rounded-xl px-3 py-2 text-xs font-medium ${
+                  healthResult.ok && healthResult.configured
+                    ? 'bg-emerald-600/15 text-emerald-800 dark:text-emerald-200'
+                    : 'bg-rose-500/15 text-rose-800 dark:text-rose-200'
+                }`}
+              >
+                {healthResult.ok && healthResult.configured
+                  ? `Connected! Proxy is live in "${healthResult.env}" mode and ready for 1-click Auto-Fill & Pay.`
+                  : healthResult.error || 'Could not verify proxy connection.'}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowSetupGuide((v) => !v)}
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-300 hover:underline cursor-pointer"
+            >
+              {showSetupGuide ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              {showSetupGuide ? 'Hide 60-second setup guide' : 'How to deploy your free Cloudflare Worker proxy (60 sec)'}
+            </button>
+
+            {showSetupGuide && (
+              <div className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] p-3.5 text-[11px] leading-relaxed text-[var(--ink-soft)]">
+                <p>
+                  Because this app is a static site, your secret <code>INSTACART_API_KEY</code> lives safely in the ready-to-deploy Cloudflare Worker inside this repo’s{' '}
+                  <a
+                    href="https://github.com/garku/recipe-kitchen/tree/main/worker"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-emerald-700 dark:text-emerald-300 underline"
+                  >
+                    worker/ folder
+                  </a>
+                  :
+                </p>
+                <ol className="list-decimal pl-4 space-y-1">
+                  <li>
+                    Get a free API key from the{' '}
+                    <a
+                      href="https://docs.instacart.com/developer_platform_api/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-emerald-700 dark:text-emerald-300 underline"
+                    >
+                      Instacart Developer Platform
+                    </a>
+                    .
+                  </li>
+                  <li>
+                    Deploy the included proxy on Cloudflare’s free tier:
+                    <pre className="mt-1 overflow-x-auto rounded-lg bg-[var(--bg-soft)] p-2 font-mono-num text-[10px] text-[var(--ink)]">
+{`cd worker && npm install
+npx wrangler login
+npx wrangler secret put INSTACART_API_KEY
+npx wrangler deploy`}
+                    </pre>
+                  </li>
+                  <li>
+                    Paste the printed <code>*.workers.dev</code> URL above and click <strong>Test</strong>.
+                  </li>
+                </ol>
+              </div>
+            )}
+          </div>
+
+          {/* Store Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {filteredStores.map((store) => {
               const active = config.selectedStoreId === store.id;
