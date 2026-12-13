@@ -642,7 +642,7 @@ export default function App() {
           </button>
 
           {/* Center Navigation Pills */}
-          <nav className="hidden md:flex shrink-0 items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--bg-elevated)] p-1 shadow-xs">
+          <nav className="hidden md:flex shrink-0 items-center gap-0.5 rounded-full border border-[var(--line)] bg-[var(--bg-elevated)] p-1 shadow-xs">
             {(
               [
                 ['explore', 'Explore', Compass],
@@ -655,7 +655,7 @@ export default function App() {
               <button
                 key={key}
                 onClick={() => setView(key)}
-                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 lg:px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                   view === key
                     ? 'bg-[var(--ink)] text-[var(--bg-elevated)] shadow-xs'
                     : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'
@@ -673,14 +673,14 @@ export default function App() {
           </nav>
 
           {/* Right Controls */}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               onClick={() => setCmdOpen(true)}
-              className="hidden sm:inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--mute)] hover:border-[var(--ink)] hover:text-[var(--ink)] transition cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold text-[var(--mute)] hover:border-[var(--ink)] hover:text-[var(--ink)] transition cursor-pointer"
               title="Quick Search (Ctrl+K or /)"
             >
               <Search className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Quick jump…</span>
+              <span className="hidden 2xl:inline">Quick jump…</span>
               <kbd className="font-mono-num rounded bg-[var(--bg-soft)] px-1.5 py-0.5 text-[10px] font-bold">
                 ⌘K
               </kbd>
@@ -688,7 +688,7 @@ export default function App() {
 
             <button
               onClick={() => openStoreConfigModal(false)}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-bold hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-bold hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
               title="Configure Grocery Store / App (Walmart, Instacart, Superstore, Phone/Laptop App)"
             >
               <Store className="h-3.5 w-3.5 text-[var(--accent)]" />
@@ -697,25 +697,25 @@ export default function App() {
 
             <button
               onClick={() => setCookbookOpen(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-bold hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-bold hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
               title="Open Printable Mini-Cookbook"
             >
               <BookOpen className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">Cookbook</span>
+              <span className="hidden 2xl:inline">Cookbook</span>
             </button>
 
             <button
               onClick={() => setAddModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-bold hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-bold hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
               title="Add your own family recipe"
             >
               <BookPlus className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">Add Recipe</span>
+              <span className="hidden 2xl:inline">Add Recipe</span>
             </button>
 
             <button
               onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--bg-elevated)] text-[var(--ink-soft)] hover:text-[var(--ink)] transition cursor-pointer"
+              className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--bg-elevated)] text-[var(--ink-soft)] hover:text-[var(--ink)] transition cursor-pointer"
               aria-label="Toggle color theme"
               title={`Switch to ${theme === 'light' ? 'Evening Bistro (Dark)' : 'Sunlit Kitchen (Light)'}`}
             >
@@ -724,7 +724,7 @@ export default function App() {
 
             <button
               onClick={() => setCartsOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[var(--accent-hover)] transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[var(--accent-hover)] transition cursor-pointer"
             >
               <ShoppingBasket className="h-4 w-4" />
               <span>Carts</span>
