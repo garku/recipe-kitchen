@@ -1408,7 +1408,7 @@ export default function App() {
               href="recipes/"
               className="rounded-full border border-[var(--line-strong)] bg-[var(--bg-soft)] px-3 py-1 text-[11px] font-bold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white transition"
             >
-              All 171 Recipe Pages ↗
+              All {allRecipes.length} Recipe Pages ↗
             </a>
             <a
               href="recipes/keto/"

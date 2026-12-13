@@ -52,6 +52,9 @@ export const COUNTRY_PIN_OVERRIDES: Record<string, [number, number]> = {
   'Sri Lanka': [80.7, 7.8],
   Bhutan: [90.4, 27.5],
   Nepal: [84.1, 28.4],
+  Cyprus: [33.4, 35.1],
+  Iceland: [-19.0, 64.9],
+  Samoa: [-172.1, -13.8],
 };
 
 // Camera center [lng, lat] & zoom scale multiplier for quick region fly-to

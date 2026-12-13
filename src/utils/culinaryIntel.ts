@@ -102,7 +102,9 @@ const MACRO_PROFILES: [RegExp, [number, number, number, number], number][] = [
   // [regex, [kcal, P, C, F per 100g], defaultUnitGrams if counted without unit]
   [/\b(stock|broth|bouillon|dashi)\b/i, [15, 1.5, 1, 0.5], 240],
   [/\b(soy sauce|fish sauce|oyster sauce|worcestershire|hoisin|ketchup|barbecue sauce|tamarind|pomegranate molasses|gochujang|passata|tomato paste|tomato sauce|hot sauce|chili sauce|salsa|enchilada sauce|vinegar|mirin|kecap|salsa lizano)\b/i, [85, 2.5, 16, 0.5], 15],
-  [/\b(eggplant|aubergine)\b/i, [25, 1, 6, 0.2], 250],
+  [/\b(eggplant|aubergine|zucchini|cauliflower)\b/i, [25, 1.5, 4.5, 0.2], 220],
+  [/\b(cottage cheese)\b/i, [98, 11.5, 3.4, 4.3], 220],
+  [/\b(edamame)\b/i, [122, 11.5, 9, 5], 150],
   [/\b(peanut butter|tahini|walnut|walnuts|almond|almonds|peanut|peanuts|pine nut|pine nuts|pistachio|egusi|pumpkin seed|sesame seed|chestnut|macadamia|pecan|pecans|cashew|cashews)\b/i, [580, 21, 18, 50], 20],
   [/\b(olive oil|vegetable oil|palm oil|sunflower oil|sesame oil|coconut oil|avocado oil|oil)\b/i, [884, 0, 0, 100], 14],
   [/\b(butter|ghee|lard|niter kibbeh)\b/i, [717, 0.8, 0, 81], 14],
@@ -112,6 +114,7 @@ const MACRO_PROFILES: [RegExp, [number, number, number, number], number][] = [
   [/\b(beef|lamb|pork|veal|mutton|goat|steak|mince|shank|shoulder|brisket|ribeye|sirloin|tenderloin)\b/i, [215, 24, 0, 13], 150],
   [/\b(chicken|turkey|duck)\b/i, [175, 25, 0, 8], 160],
   [/\b(salmon|tuna|cod|haddock|fish|shrimp|prawns|carp|sea bass|catfish|tilapia|anchov|mackerel|sardines)\b/i, [145, 22, 0, 6], 140],
+  [/\b(cream cheese|mascarpone)\b/i, [350, 6, 4, 35], 30],
   [/\b(cheese|parmesan|pecorino|cheddar|mozzarella|gruyère|emmental|feta|paneer|sirene|ricotta|queso|curds|halloumi|jameed)\b/i, [320, 22, 2, 25], 30],
   [/\b(egg yolk|egg yolks)\b/i, [322, 16, 4, 27], 17],
   [/\b(egg white|egg whites)\b/i, [52, 11, 1, 0.2], 33],

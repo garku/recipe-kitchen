@@ -4,6 +4,7 @@ import { RECIPES_PART_1 } from './recipesPart1';
 import { RECIPES_PART_2 } from './recipesPart2';
 import { RECIPES_PART_3 } from './recipesPart3';
 import { RECIPES_PART_4 } from './recipesPart4';
+import { RECIPES_PART_5 } from './recipesPart5';
 
 export const REGIONS: RegionName[] = [
   'Europe',
@@ -25,12 +26,17 @@ const REGION_MAP: Record<RegionName, string[]> = {
     'Groundnut Stew (Maafe)','Bobotie','Kenyan Pilau','Red Red','Kelewele',
     'Chicken Yassa','Rolex (Egg Chapati Roll)','Pilau and Kachumbari',
     'Peri-Peri Chicken','Chorba Frik','Libyan Lamb and Potato Stew',
+    'Moroccan Lentil and Chicken Soup',
   ],
   'East Asia': [
     'Vegetable Stir-Fry','Teriyaki Salmon','Egg Fried Rice','Bibimbap','Kimchi Jjigae',
     'Bulgogi','Japchae','Ramen (Shoyu)','Chicken Katsu Curry','Sushi Rolls (Maki)',
     'Okonomiyaki','Kung Pao Chicken','Mapo Tofu','Pork Dumplings (Jiaozi)',
     'Sweet and Sour Pork','Buuz','Beef Noodle Soup','Tteokbokki',
+    'Sichuan Garlic Shrimp','Korean Samgyeopsal','Miso Glazed Black Cod',
+    'Korean Gochujang Tofu and Edamame Bowl','Japanese Yakitori',
+    'Peppercorn Beef and Broccoli Stir-Fry','Japanese Soufflé Pancakes',
+    'Matcha Basque Cheesecake',
   ],
   Europe: [
     'Spaghetti Carbonara','Spaghetti Bolognese','Margherita Pizza','Greek Salad',
@@ -42,12 +48,21 @@ const REGION_MAP: Record<RegionName, string[]> = {
     'Cheese Fondue','Belgian Waffles','Stamppot','Smørrebrød',
     'Lohikeitto (Salmon Soup)','Fårikål','Svíčková','Sarmale','Ćevapi',
     'Shopska Salad','Pašticada',
+    'Garlic Butter Salmon','Creamy Tuscan Chicken','Greek Lemon Garlic Chicken',
+    'Keto Zucchini Lasagna','Caprese Stuffed Chicken','Steak Diane',
+    'Spinach and Feta Frittata','Pesto Baked Cod','Lemon Herb Roast Chicken',
+    'Mediterranean Baked Sea Bass','Creamy Mushroom Chicken','Keto Eggplant Parmigiana',
+    'Grilled Chicken Souvlaki Bowl','Tuna Niçoise Salad','Shrimp Scampi with Zucchini Noodles',
+    'Icelandic Plokkfiskur','Spanish Gambas al Ajillo','Tiramisu','Crème Brûlée',
+    'Churros with Chocolate Sauce','Full English Breakfast','Brioche French Toast',
+    'Panna Cotta with Berry Compote',
   ],
   'Latin America & Caribbean': [
     'Feijoada','Pão de Queijo','Argentine Chimichurri Steak','Beef Empanadas',
     'Ceviche','Lomo Saltado','Arepas','Bandeja Paisa','Ropa Vieja','Jerk Chicken',
     'Rice and Peas','Pastel de Choclo','Pupusas','Pepián','Gallo Pinto','Mofongo',
     'Doubles','Griot','Salteñas','Locro de Papa','Chivito','Sopa Paraguaya',
+    'Brazilian Picanha','Jamaican Brown Stew Chicken',
   ],
   'Middle East & Central Asia': [
     'Ghormeh Sabzi','Fesenjan','Joojeh Kabab','Tahdig (Crispy Persian Rice)',
@@ -55,25 +70,36 @@ const REGION_MAP: Record<RegionName, string[]> = {
     'Menemen','Masgouf-Style Grilled Fish','Khachapuri','Plov','Sabich','Musakhan',
     'Saltah','Machboos','Dolma (Stuffed Grape Leaves)','Beshbarmak','Shah Pilaf',
     'Zereshk Polo ba Morgh','Kuku Sabzi','Mujaddara',
+    'Adana Kebab','Lebanese Shish Tawook',"Za'atar Chicken and Chickpea Bowl",'Baklava',
   ],
   'North America': [
     'Beef Tacos','Classic Guacamole','Chocolate Chip Cookies','Fluffy Pancakes',
     'Creamy Tomato Soup','Classic Cheeseburger','Mac and Cheese','BBQ Pulled Pork',
     'Southern Fried Chicken','Poutine','Butter Tarts','Chicken Enchiladas',
     'Chiles Rellenos','Poke Bowl','Pozole Rojo',
+    'Avocado Baked Eggs','Cobb Salad','Keto Cauliflower Cheese Bake',
+    'Garlic Butter Steak Bites','Mexican Carne Asada','Buffalo Chicken Lettuce Cups',
+    'High-Protein Turkey Chili','High-Protein Cottage Cheese Pancakes','Chicken Fajita Skillet',
+    'Herb-Crusted Pacific Salmon','High-Protein Egg White and Spinach Omelet',
+    'Huevos Rancheros','Tres Leches Cake',
   ],
-  Oceania: ['Meat Pie', 'Pavlova', 'Kokoda', 'Roast Lamb with Kumara'],
+  Oceania: [
+    'Meat Pie', 'Pavlova', 'Kokoda', 'Roast Lamb with Kumara',
+    'Australian Lamingtons', 'Samoan Palusami', 'New Zealand Hokey Pokey Ice Cream',
+  ],
   'South Asia': [
     'Chicken Tikka Masala','Chana Masala','Momos','Butter Chicken','Palak Paneer',
     'Chicken Biryani','Dal Tadka','Masala Dosa','Chicken Karahi','Nihari',
     'Sri Lankan Chicken Curry','Kabuli Pulao','Beef Bhuna Khichuri','Ema Datshi',
     'Mas Huni',
+    'Tandoori Chicken','Indian Paneer Tikka','Indian Chicken Chettinad','Gulab Jamun',
   ],
   'Southeast Asia': [
     'Pad Thai','Green Curry','Tom Yum Goong','Massaman Curry','Pho Bo','Banh Mi',
     'Fresh Spring Rolls (Goi Cuon)','Nasi Goreng','Beef Rendang','Nasi Lemak',
     'Chicken Adobo','Pancit Canton','Hainanese Chicken Rice','Fish Amok',
     'Larb Gai','Mohinga',
+    'Thai Grilled Beef Salad','Mango Sticky Rice',
   ],
 };
 
@@ -88,10 +114,10 @@ export const COUNTRY_FLAGS: Record<string, string> = {
   Austria: '🇦🇹', Azerbaijan: '🇦🇿', Bangladesh: '🇧🇩', Belgium: '🇧🇪', Bhutan: '🇧🇹',
   Bolivia: '🇧🇴', Brazil: '🇧🇷', Bulgaria: '🇧🇬', Cambodia: '🇰🇭', Canada: '🇨🇦',
   Chile: '🇨🇱', China: '🇨🇳', Colombia: '🇨🇴', 'Costa Rica': '🇨🇷', Croatia: '🇭🇷',
-  Cuba: '🇨🇺', 'Czech Republic': '🇨🇿', Denmark: '🇩🇰', Ecuador: '🇪🇨', Egypt: '🇪🇬',
+  Cuba: '🇨🇺', Cyprus: '🇨🇾', 'Czech Republic': '🇨🇿', Denmark: '🇩🇰', Ecuador: '🇪🇨', Egypt: '🇪🇬',
   'El Salvador': '🇸🇻', Ethiopia: '🇪🇹', Fiji: '🇫🇯', Finland: '🇫🇮', France: '🇫🇷',
   Georgia: '🇬🇪', Germany: '🇩🇪', Ghana: '🇬🇭', Greece: '🇬🇷', Guatemala: '🇬🇹',
-  Haiti: '🇭🇹', Hungary: '🇭🇺', India: '🇮🇳', Indonesia: '🇮🇩', Iran: '🇮🇷',
+  Haiti: '🇭🇹', Hungary: '🇭🇺', Iceland: '🇮🇸', India: '🇮🇳', Indonesia: '🇮🇩', Iran: '🇮🇷',
   Iraq: '🇮🇶', Ireland: '🇮🇪', Israel: '🇮🇱', Italy: '🇮🇹', Jamaica: '🇯🇲',
   Japan: '🇯🇵', Jordan: '🇯🇴', Kazakhstan: '🇰🇿', Kenya: '🇰🇪', Korea: '🇰🇷',
   Kuwait: '🇰🇼', Laos: '🇱🇦', Lebanon: '🇱🇧', Libya: '🇱🇾', Malaysia: '🇲🇾',
@@ -99,7 +125,7 @@ export const COUNTRY_FLAGS: Record<string, string> = {
   Myanmar: '🇲🇲', Nepal: '🇳🇵', Netherlands: '🇳🇱', 'New Zealand': '🇳🇿', Nigeria: '🇳🇬',
   Norway: '🇳🇴', Pakistan: '🇵🇰', Palestine: '🇵🇸', Paraguay: '🇵🇾', Peru: '🇵🇪',
   Philippines: '🇵🇭', Poland: '🇵🇱', Portugal: '🇵🇹', 'Puerto Rico': '🇵🇷', Romania: '🇷🇴',
-  Russia: '🇷🇺', 'Saudi Arabia': '🇸🇦', Senegal: '🇸🇳', Serbia: '🇷🇸', Singapore: '🇸🇬',
+  Russia: '🇷🇺', Samoa: '🇼🇸', 'Saudi Arabia': '🇸🇦', Senegal: '🇸🇳', Serbia: '🇷🇸', Singapore: '🇸🇬',
   'South Africa': '🇿🇦', Spain: '🇪🇸', 'Sri Lanka': '🇱🇰', Sweden: '🇸🇪', Switzerland: '🇨🇭',
   Syria: '🇸🇾', Taiwan: '🇹🇼', Tanzania: '🇹🇿', Thailand: '🇹🇭', 'Trinidad and Tobago': '🇹🇹',
   Tunisia: '🇹🇳', Turkey: '🇹🇷', Uganda: '🇺🇬', Ukraine: '🇺🇦', 'United Kingdom': '🇬🇧',
@@ -121,7 +147,7 @@ export const FEATURED_PHOTOS: Record<string, string> = {
 
 export function inferArchetype(raw: RawRecipe): DishArchetype {
   const t = `${raw.title} ${raw.summary}`.toLowerCase();
-  if (/(pavlova|cookie|tart|pastéis|waffle|pancake)/.test(t)) return 'dessert';
+  if (/(pavlova|cookie|tart|pastéis|waffle|pancake|tiramisu|brûlée|baklava|gulab jamun|mango sticky|churro|lamington|ice cream|french toast|tres leches|cheesecake|panna cotta)/.test(t)) return 'dessert';
   if (/(guacamole|hummus|fondue|mas huni)/.test(t)) return 'dip';
   if (/(pizza|khachapuri|quiche|dosa|okonomiyaki|sopa paraguaya)/.test(t)) return 'pizza';
   if (/(taco|enchilada|shawarma|rolex|sabich|doubles|pupusa|arepa|chiles rellenos)/.test(t)) return 'taco';
@@ -155,9 +181,12 @@ export function inferDietary(raw: RawRecipe): DietaryTag[] {
   const nutrition = estimateRecipeNutrition(raw);
 
   // Evidence-based Keto: excludes grains/starches/sugars/legumes AND <= 15g net carbs per serving
+  // Allow zucchini noodles / keto-swapped classics when ingredients themselves are strictly keto
+  const cleanedIngText = ingText.replace(/zucchini[^,]*noodles?/gi, 'zucchini').replace(/no (added )?sugar( added)?/gi, '');
+  const isExplicitKetoSwap = /\b(keto|zucchini noodles?|cauliflower)\b/i.test(raw.title);
   if (
-    !NON_KETO_ING_RE.test(ingText) &&
-    !NON_KETO_TITLE_RE.test(raw.title) &&
+    !NON_KETO_ING_RE.test(cleanedIngText) &&
+    (isExplicitKetoSwap || !NON_KETO_TITLE_RE.test(raw.title)) &&
     nutrition.netCarbsG <= 15
   ) {
     tags.push('Keto');
@@ -204,6 +233,7 @@ const ALL_RAW: RawRecipe[] = [
   ...RECIPES_PART_2,
   ...RECIPES_PART_3,
   ...RECIPES_PART_4,
+  ...RECIPES_PART_5,
 ];
 
 export const RECIPES: Recipe[] = ALL_RAW.map((raw) => {
