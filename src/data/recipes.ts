@@ -5,6 +5,8 @@ import { RECIPES_PART_2 } from './recipesPart2';
 import { RECIPES_PART_3 } from './recipesPart3';
 import { RECIPES_PART_4 } from './recipesPart4';
 import { RECIPES_PART_5 } from './recipesPart5';
+import { RECIPES_PART_6 } from './recipesPart6';
+import { RECIPES_PART_7 } from './recipesPart7';
 
 export const REGIONS: RegionName[] = [
   'Europe',
@@ -109,28 +111,110 @@ for (const [region, titles] of Object.entries(REGION_MAP) as [RegionName, string
   }
 }
 
+const REGION_BY_COUNTRY: Record<string, RegionName> = {
+  // Europe
+  Albania: 'Europe', Andorra: 'Europe', Austria: 'Europe', Belarus: 'Europe', Belgium: 'Europe',
+  'Bosnia and Herzegovina': 'Europe', Bulgaria: 'Europe', Croatia: 'Europe', Cyprus: 'Europe',
+  'Czech Republic': 'Europe', Denmark: 'Europe', Estonia: 'Europe', Finland: 'Europe', France: 'Europe',
+  Germany: 'Europe', Greece: 'Europe', Hungary: 'Europe', Iceland: 'Europe', Ireland: 'Europe',
+  Italy: 'Europe', Kosovo: 'Europe', Latvia: 'Europe', Liechtenstein: 'Europe', Lithuania: 'Europe',
+  Luxembourg: 'Europe', Malta: 'Europe', Moldova: 'Europe', Monaco: 'Europe', Montenegro: 'Europe',
+  Netherlands: 'Europe', 'North Macedonia': 'Europe', Norway: 'Europe', Poland: 'Europe', Portugal: 'Europe',
+  Romania: 'Europe', Russia: 'Europe', 'San Marino': 'Europe', Serbia: 'Europe', Slovakia: 'Europe',
+  Slovenia: 'Europe', Spain: 'Europe', Sweden: 'Europe', Switzerland: 'Europe', Ukraine: 'Europe',
+  'United Kingdom': 'Europe',
+  // Middle East & Central Asia
+  Armenia: 'Middle East & Central Asia', Azerbaijan: 'Middle East & Central Asia', Bahrain: 'Middle East & Central Asia',
+  Georgia: 'Middle East & Central Asia', Iran: 'Middle East & Central Asia', Iraq: 'Middle East & Central Asia',
+  Israel: 'Middle East & Central Asia', Jordan: 'Middle East & Central Asia', Kazakhstan: 'Middle East & Central Asia',
+  Kuwait: 'Middle East & Central Asia', Kyrgyzstan: 'Middle East & Central Asia', Lebanon: 'Middle East & Central Asia',
+  Oman: 'Middle East & Central Asia', Palestine: 'Middle East & Central Asia', Qatar: 'Middle East & Central Asia',
+  'Saudi Arabia': 'Middle East & Central Asia', Syria: 'Middle East & Central Asia', Tajikistan: 'Middle East & Central Asia',
+  Turkey: 'Middle East & Central Asia', Turkmenistan: 'Middle East & Central Asia',
+  'United Arab Emirates': 'Middle East & Central Asia', Uzbekistan: 'Middle East & Central Asia', Yemen: 'Middle East & Central Asia',
+  // East Asia
+  China: 'East Asia', Japan: 'East Asia', Korea: 'East Asia', Mongolia: 'East Asia', 'North Korea': 'East Asia', Taiwan: 'East Asia',
+  // Southeast Asia
+  Brunei: 'Southeast Asia', Cambodia: 'Southeast Asia', Indonesia: 'Southeast Asia', Laos: 'Southeast Asia',
+  Malaysia: 'Southeast Asia', Myanmar: 'Southeast Asia', Philippines: 'Southeast Asia', Singapore: 'Southeast Asia',
+  Thailand: 'Southeast Asia', 'Timor-Leste': 'Southeast Asia', Vietnam: 'Southeast Asia',
+  // South Asia
+  Afghanistan: 'South Asia', Bangladesh: 'South Asia', Bhutan: 'South Asia', India: 'South Asia',
+  Maldives: 'South Asia', Nepal: 'South Asia', Pakistan: 'South Asia', 'Sri Lanka': 'South Asia',
+  // North America
+  Canada: 'North America', Mexico: 'North America', USA: 'North America',
+  // Latin America & Caribbean
+  'Antigua and Barbuda': 'Latin America & Caribbean', Argentina: 'Latin America & Caribbean', Bahamas: 'Latin America & Caribbean',
+  Barbados: 'Latin America & Caribbean', Belize: 'Latin America & Caribbean', Bolivia: 'Latin America & Caribbean',
+  Brazil: 'Latin America & Caribbean', Chile: 'Latin America & Caribbean', Colombia: 'Latin America & Caribbean',
+  'Costa Rica': 'Latin America & Caribbean', Cuba: 'Latin America & Caribbean', Dominica: 'Latin America & Caribbean',
+  'Dominican Republic': 'Latin America & Caribbean', Ecuador: 'Latin America & Caribbean', 'El Salvador': 'Latin America & Caribbean',
+  Grenada: 'Latin America & Caribbean', Guatemala: 'Latin America & Caribbean', Guyana: 'Latin America & Caribbean',
+  Haiti: 'Latin America & Caribbean', Honduras: 'Latin America & Caribbean', Jamaica: 'Latin America & Caribbean',
+  Nicaragua: 'Latin America & Caribbean', Panama: 'Latin America & Caribbean', Paraguay: 'Latin America & Caribbean',
+  Peru: 'Latin America & Caribbean', 'Puerto Rico': 'Latin America & Caribbean',
+  'Saint Kitts and Nevis': 'Latin America & Caribbean', 'Saint Lucia': 'Latin America & Caribbean',
+  'Saint Vincent and the Grenadines': 'Latin America & Caribbean', Suriname: 'Latin America & Caribbean',
+  'Trinidad and Tobago': 'Latin America & Caribbean', Uruguay: 'Latin America & Caribbean', Venezuela: 'Latin America & Caribbean',
+  // Oceania
+  Australia: 'Oceania', Fiji: 'Oceania', Kiribati: 'Oceania', 'Marshall Islands': 'Oceania', Micronesia: 'Oceania',
+  Nauru: 'Oceania', 'New Zealand': 'Oceania', Palau: 'Oceania', 'Papua New Guinea': 'Oceania', Samoa: 'Oceania',
+  'Solomon Islands': 'Oceania', Tonga: 'Oceania', Tuvalu: 'Oceania', Vanuatu: 'Oceania',
+  // Africa
+  Algeria: 'Africa', Angola: 'Africa', Benin: 'Africa', Botswana: 'Africa', 'Burkina Faso': 'Africa', Burundi: 'Africa',
+  'Cabo Verde': 'Africa', Cameroon: 'Africa', 'Central African Republic': 'Africa', Chad: 'Africa', Comoros: 'Africa',
+  Congo: 'Africa', "Côte d'Ivoire": 'Africa', 'Democratic Republic of the Congo': 'Africa', Djibouti: 'Africa',
+  Egypt: 'Africa', 'Equatorial Guinea': 'Africa', Eritrea: 'Africa', Eswatini: 'Africa', Ethiopia: 'Africa',
+  Gabon: 'Africa', Gambia: 'Africa', Ghana: 'Africa', Guinea: 'Africa', 'Guinea-Bissau': 'Africa', Kenya: 'Africa',
+  Lesotho: 'Africa', Liberia: 'Africa', Libya: 'Africa', Madagascar: 'Africa', Malawi: 'Africa', Mali: 'Africa',
+  Mauritania: 'Africa', Mauritius: 'Africa', Morocco: 'Africa', Mozambique: 'Africa', Namibia: 'Africa', Niger: 'Africa',
+  Nigeria: 'Africa', Rwanda: 'Africa', 'São Tomé and Príncipe': 'Africa', Senegal: 'Africa', Seychelles: 'Africa',
+  'Sierra Leone': 'Africa', Somalia: 'Africa', 'South Africa': 'Africa', 'South Sudan': 'Africa', Sudan: 'Africa',
+  Tanzania: 'Africa', Togo: 'Africa', Tunisia: 'Africa', Uganda: 'Africa', Zambia: 'Africa', Zimbabwe: 'Africa',
+};
+
 export const COUNTRY_FLAGS: Record<string, string> = {
-  Afghanistan: '🇦🇫', Algeria: '🇩🇿', Argentina: '🇦🇷', Armenia: '🇦🇲', Australia: '🇦🇺',
-  Austria: '🇦🇹', Azerbaijan: '🇦🇿', Bangladesh: '🇧🇩', Belgium: '🇧🇪', Bhutan: '🇧🇹',
-  Bolivia: '🇧🇴', Brazil: '🇧🇷', Bulgaria: '🇧🇬', Cambodia: '🇰🇭', Canada: '🇨🇦',
-  Chile: '🇨🇱', China: '🇨🇳', Colombia: '🇨🇴', 'Costa Rica': '🇨🇷', Croatia: '🇭🇷',
-  Cuba: '🇨🇺', Cyprus: '🇨🇾', 'Czech Republic': '🇨🇿', Denmark: '🇩🇰', Ecuador: '🇪🇨', Egypt: '🇪🇬',
-  'El Salvador': '🇸🇻', Ethiopia: '🇪🇹', Fiji: '🇫🇯', Finland: '🇫🇮', France: '🇫🇷',
-  Georgia: '🇬🇪', Germany: '🇩🇪', Ghana: '🇬🇭', Greece: '🇬🇷', Guatemala: '🇬🇹',
-  Haiti: '🇭🇹', Hungary: '🇭🇺', Iceland: '🇮🇸', India: '🇮🇳', Indonesia: '🇮🇩', Iran: '🇮🇷',
-  Iraq: '🇮🇶', Ireland: '🇮🇪', Israel: '🇮🇱', Italy: '🇮🇹', Jamaica: '🇯🇲',
-  Japan: '🇯🇵', Jordan: '🇯🇴', Kazakhstan: '🇰🇿', Kenya: '🇰🇪', Korea: '🇰🇷',
-  Kuwait: '🇰🇼', Laos: '🇱🇦', Lebanon: '🇱🇧', Libya: '🇱🇾', Malaysia: '🇲🇾',
-  Maldives: '🇲🇻', Mexico: '🇲🇽', Mongolia: '🇲🇳', Morocco: '🇲🇦', Mozambique: '🇲🇿',
-  Myanmar: '🇲🇲', Nepal: '🇳🇵', Netherlands: '🇳🇱', 'New Zealand': '🇳🇿', Nigeria: '🇳🇬',
-  Norway: '🇳🇴', Pakistan: '🇵🇰', Palestine: '🇵🇸', Paraguay: '🇵🇾', Peru: '🇵🇪',
-  Philippines: '🇵🇭', Poland: '🇵🇱', Portugal: '🇵🇹', 'Puerto Rico': '🇵🇷', Romania: '🇷🇴',
-  Russia: '🇷🇺', Samoa: '🇼🇸', 'Saudi Arabia': '🇸🇦', Senegal: '🇸🇳', Serbia: '🇷🇸', Singapore: '🇸🇬',
-  'South Africa': '🇿🇦', Spain: '🇪🇸', 'Sri Lanka': '🇱🇰', Sweden: '🇸🇪', Switzerland: '🇨🇭',
-  Syria: '🇸🇾', Taiwan: '🇹🇼', Tanzania: '🇹🇿', Thailand: '🇹🇭', 'Trinidad and Tobago': '🇹🇹',
-  Tunisia: '🇹🇳', Turkey: '🇹🇷', Uganda: '🇺🇬', Ukraine: '🇺🇦', 'United Kingdom': '🇬🇧',
-  Uruguay: '🇺🇾', USA: '🇺🇸', Uzbekistan: '🇺🇿', Venezuela: '🇻🇪', Vietnam: '🇻🇳',
-  Yemen: '🇾🇪',
+  Afghanistan: '🇦🇫', Albania: '🇦🇱', Algeria: '🇩🇿', Andorra: '🇦🇩', Angola: '🇦🇴',
+  'Antigua and Barbuda': '🇦🇬', Argentina: '🇦🇷', Armenia: '🇦🇲', Australia: '🇦🇺', Austria: '🇦🇹',
+  Azerbaijan: '🇦🇿', Bahamas: '🇧🇸', Bahrain: '🇧🇭', Bangladesh: '🇧🇩', Barbados: '🇧🇧',
+  Belarus: '🇧🇾', Belgium: '🇧🇪', Belize: '🇧🇿', Benin: '🇧🇯', Bhutan: '🇧🇹',
+  Bolivia: '🇧🇴', 'Bosnia and Herzegovina': '🇧🇦', Botswana: '🇧🇼', Brazil: '🇧🇷', Brunei: '🇧🇳',
+  Bulgaria: '🇧🇬', 'Burkina Faso': '🇧🇫', Burundi: '🇧🇮', 'Cabo Verde': '🇨🇻', Cambodia: '🇰🇭',
+  Cameroon: '🇨🇲', Canada: '🇨🇦', 'Central African Republic': '🇨🇫', Chad: '🇹🇩', Chile: '🇨🇱',
+  China: '🇨🇳', Colombia: '🇨🇴', Comoros: '🇰🇲', Congo: '🇨🇬', 'Costa Rica': '🇨🇷',
+  "Côte d'Ivoire": '🇨🇮', Croatia: '🇭🇷', Cuba: '🇨🇺', Cyprus: '🇨🇾', 'Czech Republic': '🇨🇿',
+  'Democratic Republic of the Congo': '🇨🇩', Denmark: '🇩🇰', Djibouti: '🇩🇯', Dominica: '🇩🇲',
+  'Dominican Republic': '🇩🇴', Ecuador: '🇪🇨', Egypt: '🇪🇬', 'El Salvador': '🇸🇻',
+  'Equatorial Guinea': '🇬🇶', Eritrea: '🇪🇷', Estonia: '🇪🇪', Eswatini: '🇸🇿', Ethiopia: '🇪🇹',
+  Fiji: '🇫🇯', Finland: '🇫🇮', France: '🇫🇷', Gabon: '🇬🇦', Gambia: '🇬🇲',
+  Georgia: '🇬🇪', Germany: '🇩🇪', Ghana: '🇬🇭', Greece: '🇬🇷', Grenada: '🇬🇩',
+  Guatemala: '🇬🇹', Guinea: '🇬🇳', 'Guinea-Bissau': '🇬🇼', Guyana: '🇬🇾', Haiti: '🇭🇹',
+  Honduras: '🇭🇳', Hungary: '🇭🇺', Iceland: '🇮🇸', India: '🇮🇳', Indonesia: '🇮🇩',
+  Iran: '🇮🇷', Iraq: '🇮🇶', Ireland: '🇮🇪', Israel: '🇮🇱', Italy: '🇮🇹',
+  Jamaica: '🇯🇲', Japan: '🇯🇵', Jordan: '🇯🇴', Kazakhstan: '🇰🇿', Kenya: '🇰🇪',
+  Kiribati: '🇰🇮', Korea: '🇰🇷', Kosovo: '🇽🇰', Kuwait: '🇰🇼', Kyrgyzstan: '🇰🇬',
+  Laos: '🇱🇦', Latvia: '🇱🇻', Lebanon: '🇱🇧', Lesotho: '🇱🇸', Liberia: '🇱🇷',
+  Libya: '🇱🇾', Liechtenstein: '🇱🇮', Lithuania: '🇱🇹', Luxembourg: '🇱🇺', Madagascar: '🇲🇬',
+  Malawi: '🇲🇼', Malaysia: '🇲🇾', Maldives: '🇲🇻', Mali: '🇲🇱', Malta: '🇲🇹',
+  'Marshall Islands': '🇲🇭', Mauritania: '🇲🇷', Mauritius: '🇲🇺', Mexico: '🇲🇽', Micronesia: '🇫🇲',
+  Moldova: '🇲🇩', Monaco: '🇲🇨', Mongolia: '🇲🇳', Montenegro: '🇲🇪', Morocco: '🇲🇦',
+  Mozambique: '🇲🇿', Myanmar: '🇲🇲', Namibia: '🇳🇦', Nauru: '🇳🇷', Nepal: '🇳🇵',
+  Netherlands: '🇳🇱', 'New Zealand': '🇳🇿', Nicaragua: '🇳🇮', Niger: '🇳🇪', Nigeria: '🇳🇬',
+  'North Korea': '🇰🇵', 'North Macedonia': '🇲🇰', Norway: '🇳🇴', Oman: '🇴🇲', Pakistan: '🇵🇰',
+  Palau: '🇵🇼', Palestine: '🇵🇸', Panama: '🇵🇦', 'Papua New Guinea': '🇵🇬', Paraguay: '🇵🇾',
+  Peru: '🇵🇪', Philippines: '🇵🇭', Poland: '🇵🇱', Portugal: '🇵🇹', 'Puerto Rico': '🇵🇷',
+  Qatar: '🇶🇦', Romania: '🇷🇴', Russia: '🇷🇺', Rwanda: '🇷🇼', 'Saint Kitts and Nevis': '🇰🇳',
+  'Saint Lucia': '🇱🇨', 'Saint Vincent and the Grenadines': '🇻🇨', Samoa: '🇼🇸', 'San Marino': '🇸🇲',
+  'São Tomé and Príncipe': '🇸🇹', 'Saudi Arabia': '🇸🇦', Senegal: '🇸🇳', Serbia: '🇷🇸',
+  Seychelles: '🇸🇨', 'Sierra Leone': '🇸🇱', Singapore: '🇸🇬', Slovakia: '🇸🇰', Slovenia: '🇸🇮',
+  'Solomon Islands': '🇸🇧', Somalia: '🇸🇴', 'South Africa': '🇿🇦', 'South Sudan': '🇸🇸', Spain: '🇪🇸',
+  'Sri Lanka': '🇱🇰', Sudan: '🇸🇩', Suriname: '🇸🇷', Sweden: '🇸🇪', Switzerland: '🇨🇭',
+  Syria: '🇸🇾', Taiwan: '🇹🇼', Tajikistan: '🇹🇯', Tanzania: '🇹🇿', Thailand: '🇹🇭',
+  'Timor-Leste': '🇹🇱', Togo: '🇹🇬', Tonga: '🇹🇴', 'Trinidad and Tobago': '🇹🇹', Tunisia: '🇹🇳',
+  Turkey: '🇹🇷', Turkmenistan: '🇹🇲', Tuvalu: '🇹🇻', Uganda: '🇺🇬', Ukraine: '🇺🇦',
+  'United Arab Emirates': '🇦🇪', 'United Kingdom': '🇬🇧', Uruguay: '🇺🇾', USA: '🇺🇸',
+  Uzbekistan: '🇺🇿', Vanuatu: '🇻🇺', Venezuela: '🇻🇪', Vietnam: '🇻🇳', Yemen: '🇾🇪',
+  Zambia: '🇿🇲', Zimbabwe: '🇿🇼',
 };
 
 export const FEATURED_PHOTOS: Record<string, string> = {
@@ -234,6 +318,8 @@ const ALL_RAW: RawRecipe[] = [
   ...RECIPES_PART_3,
   ...RECIPES_PART_4,
   ...RECIPES_PART_5,
+  ...RECIPES_PART_6,
+  ...RECIPES_PART_7,
 ];
 
 export const RECIPES: Recipe[] = ALL_RAW.map((raw) => {
@@ -241,7 +327,7 @@ export const RECIPES: Recipe[] = ALL_RAW.map((raw) => {
   return {
     ...raw,
     id,
-    region: REGION_BY_TITLE[raw.title] || 'Europe',
+    region: REGION_BY_TITLE[raw.title] || REGION_BY_COUNTRY[raw.country] || 'Europe',
     flag: COUNTRY_FLAGS[raw.country] || '🌍',
     archetype: inferArchetype(raw),
     dietary: inferDietary(raw),

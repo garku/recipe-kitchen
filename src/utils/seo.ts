@@ -3,9 +3,9 @@ import { formatTime } from './culinary';
 import { estimateRecipeNutrition } from './culinaryIntel';
 
 export const SITE_URL = 'https://garku.github.io/recipe-kitchen';
-const DEFAULT_TITLE = 'Recipe Kitchen — 231 Authentic World Recipes from 104 Countries';
+const DEFAULT_TITLE = 'Recipe Kitchen — 324 Authentic World Recipes from 197 Countries';
 const DEFAULT_DESC =
-  'Discover 231 authentic home-style recipes from 104 countries — including Keto Diet & High-Protein 7-day plans, step-by-step instructions, serving scalers, voice cook mode, and Rapid Cart grocery shopping.';
+  'Explore 324 authentic home-style recipes from 197 countries across the entire globe — with a 3D culinary globe, Keto & High-Protein 7-day plans, serving scalers, voice cook mode, and Rapid Cart grocery shopping.';
 
 function toIsoDuration(minutes: number): string {
   const safe = Math.max(5, Math.round(minutes));

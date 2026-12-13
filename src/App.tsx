@@ -117,6 +117,7 @@ export default function App() {
   const [selectedCountry, setSelectedCountry] = useState<string>('All');
   const [selectedTag, setSelectedTag] = useState<DietaryTag | 'Saved' | null>(null);
   const [sortBy, setSortBy] = useState<SortKey>('featured');
+  const [visibleCount, setVisibleCount] = useState(36);
 
   // Overlays & modals
   const [openRecipe, setOpenRecipe] = useState<Recipe | null>(null);
@@ -297,6 +298,11 @@ export default function App() {
       setSelectedCountry('All');
     }
   }, [regionCountries, selectedCountry]);
+
+  // Reset pagination whenever filters/search/sort change
+  useEffect(() => {
+    setVisibleCount(36);
+  }, [search, selectedRegion, selectedCountry, selectedTag, sortBy]);
 
   const regionCounts = useMemo(() => {
     const counts: Record<string, number> = { All: allRecipes.length };
@@ -1287,8 +1293,9 @@ export default function App() {
                 </div>
               ) : (
                 /* Responsive Recipe Grid */
+                <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                  {filteredRecipes.map((recipe) => {
+                  {filteredRecipes.slice(0, visibleCount).map((recipe) => {
                     const isFav = favSet.has(recipe.id);
                     const cooked = cookedCounts[recipe.id] || 0;
 
@@ -1390,6 +1397,24 @@ export default function App() {
                     );
                   })}
                 </div>
+
+                {visibleCount < filteredRecipes.length && (
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
+                    <button
+                      onClick={() => setVisibleCount((n) => n + 36)}
+                      className="rounded-2xl bg-[var(--ink)] px-6 py-3 text-sm font-bold text-[var(--bg-elevated)] shadow-sm hover:opacity-90 transition cursor-pointer"
+                    >
+                      Show 36 More ({filteredRecipes.length - visibleCount} remaining)
+                    </button>
+                    <button
+                      onClick={() => setVisibleCount(filteredRecipes.length)}
+                      className="rounded-2xl border border-[var(--line-strong)] bg-[var(--bg-elevated)] px-5 py-3 text-sm font-bold text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
+                    >
+                      Show All {filteredRecipes.length} Dishes
+                    </button>
+                  </div>
+                )}
+                </>
               )}
             </section>
           </>

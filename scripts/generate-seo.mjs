@@ -339,7 +339,7 @@ function renderRecipePage(recipe, nutrition, related) {
     <header class="topbar">
       <a class="brand" href="../../">🍳 Recipe Kitchen</a>
       <nav class="nav-links" aria-label="Primary navigation">
-        <a class="btn btn-ghost" href="../">All 231 Recipes</a>
+        <a class="btn btn-ghost" href="../">All 324 Recipes</a>
         <a class="btn btn-primary" href="../../?recipe=${encodeURIComponent(recipe.id)}">Open Interactive Mode →</a>
       </nav>
     </header>
@@ -422,7 +422,7 @@ function renderRecipePage(recipe, nutrition, related) {
     </main>
 
     <footer>
-      <span>🍳 Recipe Kitchen — 231 Authentic World Recipes from 104 Countries</span>
+      <span>🍳 Recipe Kitchen — 324 Authentic World Recipes from 197 Countries</span>
       <span><a href="../../">3D Culinary Globe</a> · <a href="../">Full Recipe Directory</a></span>
     </footer>
   </div>
@@ -644,7 +644,7 @@ function renderDietLandingPage(plan, matchingRecipes, estimateRecipeNutrition, s
     <header class="topbar">
       <a class="brand" href="../../">🍳 Recipe Kitchen</a>
       <nav class="nav-links">
-        <a class="btn btn-ghost" href="../">All 231 Recipes</a>
+        <a class="btn btn-ghost" href="../">All 324 Recipes</a>
         <a class="btn btn-emerald" href="../../?view=${encodeURIComponent(interactiveView)}">Open Interactive Diet Planner →</a>
       </nav>
     </header>
@@ -686,7 +686,7 @@ function renderDietLandingPage(plan, matchingRecipes, estimateRecipeNutrition, s
     </main>
     <footer>
       <span>🍳 Recipe Kitchen — World Culinary Atlas</span>
-      <span><a href="../keto/">Keto Diet Plan</a> · <a href="../high-protein/">High-Protein Diet Plan</a> · <a href="../">All 231 Recipes</a></span>
+      <span><a href="../keto/">Keto Diet Plan</a> · <a href="../high-protein/">High-Protein Diet Plan</a> · <a href="../">All 324 Recipes</a></span>
     </footer>
   </div>
 </body>
@@ -702,7 +702,7 @@ function renderSitemap(recipes) {
     <priority>1.0</priority>
     <image:image>
       <image:loc>${SITE_URL}/images/hero-table.jpg</image:loc>
-      <image:title>Recipe Kitchen — 231 Authentic World Recipes from 104 Countries</image:title>
+      <image:title>Recipe Kitchen — 324 Authentic World Recipes from 197 Countries</image:title>
     </image:image>
   </url>`,
     `  <url>
