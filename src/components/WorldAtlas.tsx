@@ -799,7 +799,7 @@ export const WorldAtlas: React.FC<Props> = ({
             Interactive 360° World Culinary Globe
           </div>
           <h2 className="font-display mt-1 text-3xl sm:text-4xl font-bold">
-            Spin the Earth. Taste 101 Countries.
+            Spin the Earth. Taste {allCountryNames.length} Countries.
           </h2>
         </div>
 
@@ -810,7 +810,7 @@ export const WorldAtlas: React.FC<Props> = ({
               [
                 ['explore', 'Explore', Globe2],
                 ['trail', 'Ingredient Trail', Flame],
-                ['passport', `Passport (${passportData.stampedCountries.size}/101)`, Plane],
+                ['passport', `Passport (${passportData.stampedCountries.size}/${allCountryNames.length})`, Plane],
               ] as const
             ).map(([key, label, Icon]) => (
               <button
@@ -927,7 +927,7 @@ export const WorldAtlas: React.FC<Props> = ({
               </div>
               <p className="mt-0.5 text-sm font-semibold text-[var(--ink)]">
                 <span className="font-mono-num text-lg font-extrabold text-[var(--sage)]">
-                  {passportData.stampedCountries.size} / 101
+                  {passportData.stampedCountries.size} / {allCountryNames.length}
                 </span>{' '}
                 countries stamped ·{' '}
                 <span className="font-mono-num font-bold">{passportData.stampedRegions.size} / 9</span> world regions ·{' '}
@@ -938,11 +938,11 @@ export const WorldAtlas: React.FC<Props> = ({
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-[var(--sage)] to-[var(--saffron)] transition-all duration-500"
-                  style={{ width: `${Math.max(2, (passportData.stampedCountries.size / 101) * 100)}%` }}
+                  style={{ width: `${Math.max(2, (passportData.stampedCountries.size / Math.max(1, allCountryNames.length)) * 100)}%` }}
                 />
               </div>
               <div className="mt-1 text-right font-mono-num text-[11px] font-bold text-[var(--mute)]">
-                {Math.round((passportData.stampedCountries.size / 101) * 100)}% of World Atlas
+                {Math.round((passportData.stampedCountries.size / Math.max(1, allCountryNames.length)) * 100)}% of World Atlas
               </div>
             </div>
           </div>
