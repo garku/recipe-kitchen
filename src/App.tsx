@@ -48,6 +48,7 @@ import { CookbookPrintModal } from './components/CookbookPrintModal';
 import { VideoTrailerModal } from './components/VideoTrailerModal';
 import { StoreConfigModal } from './components/StoreConfigModal';
 import { DEFAULT_STORE_CONFIG, getActiveStore, type StoreConfig } from './utils/groceryStores';
+import { syncDocumentSeo } from './utils/seo';
 import { parseShareHash } from './utils/share';
 
 type ViewMode = 'explore' | 'atlas' | 'pantry' | 'planner';
@@ -233,6 +234,42 @@ export default function App() {
     window.addEventListener('hashchange', handleHash);
     return () => window.removeEventListener('hashchange', handleHash);
   }, [recipeMap]);
+
+  // Support clean SEO deep-links (?recipe=<slug> and ?q=<search>) on load
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const recipeSlug = params.get('recipe');
+    const q = params.get('q');
+    if (q) {
+      setSearch(q);
+      setView('explore');
+    }
+    if (recipeSlug) {
+      const match = recipeMap.get(recipeSlug);
+      if (match) {
+        setOpenRecipe(match);
+      }
+    }
+  }, [recipeMap]);
+
+  // Sync dynamic page title, meta description, JSON-LD, and ?recipe= URL
+  useEffect(() => {
+    syncDocumentSeo(openRecipe);
+    try {
+      const url = new URL(window.location.href);
+      if (openRecipe && !openRecipe.isCustom) {
+        if (url.searchParams.get('recipe') !== openRecipe.id) {
+          url.searchParams.set('recipe', openRecipe.id);
+          window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        }
+      } else if (url.searchParams.has('recipe')) {
+        url.searchParams.delete('recipe');
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      // ignore history errors
+    }
+  }, [openRecipe]);
 
   const allCountries = useMemo(
     () => Array.from(new Set(allRecipes.map((r) => r.country))).sort((a, b) => a.localeCompare(b)),
@@ -1178,9 +1215,17 @@ export default function App() {
       {/* Editorial Footer */}
       <footer className="mt-12 border-t border-[var(--line)] bg-[var(--bg-elevated)]/70">
         <div className="mx-auto flex max-w-[1380px] flex-col sm:flex-row items-center justify-between gap-4 px-6 py-8 text-xs text-[var(--mute)]">
-          <div className="flex items-center gap-2 font-semibold text-[var(--ink)]">
-            <UtensilsCrossed className="h-4 w-4 text-[var(--accent)]" />
-            <span>Recipe Kitchen · {allRecipes.length} dishes from {allCountries.length} countries</span>
+          <div className="flex flex-wrap items-center gap-3 font-semibold text-[var(--ink)]">
+            <span className="inline-flex items-center gap-2">
+              <UtensilsCrossed className="h-4 w-4 text-[var(--accent)]" />
+              <span>Recipe Kitchen · {allRecipes.length} dishes from {allCountries.length} countries</span>
+            </span>
+            <a
+              href="recipes/"
+              className="rounded-full border border-[var(--line-strong)] bg-[var(--bg-soft)] px-3 py-1 text-[11px] font-bold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white transition"
+            >
+              All 171 Recipe Pages ↗
+            </a>
           </div>
           <p className="text-center sm:text-right max-w-xl">
             Recipes are written for this site as home-style versions of each dish; regional and family versions vary, so adjust seasoning to taste.
