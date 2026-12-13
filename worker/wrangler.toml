@@ -1,6 +1,12 @@
 name = "recipe-kitchen-instacart-proxy"
 main = "src/index.ts"
-compatibility_date = "2025-05-01"
+compatibility_date = "2026-12-12"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
 
 [vars]
 # Use "dev" while testing with an Instacart Developer Platform sandbox key,

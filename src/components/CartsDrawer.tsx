@@ -27,6 +27,7 @@ import {
 } from '../utils/groceryStores';
 import { createInstacartCartCheckout, isValidProxyUrl } from '../utils/instacartCheckout';
 import { buildShareUrl, createCartSharePayload } from '../utils/share';
+import { RapidCartModal, type RapidCartItem } from './RapidCartModal';
 
 interface Props {
   open: boolean;
@@ -87,6 +88,7 @@ export const CartsDrawer: React.FC<Props> = ({
   const [groupMode, setGroupMode] = useState<'aisle' | 'flat'>('aisle');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [autoFilling, setAutoFilling] = useState(false);
+  const [rapidCartOpen, setRapidCartOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -182,8 +184,7 @@ export const CartsDrawer: React.FC<Props> = ({
 
   const handleAutoFillCartCheckout = async () => {
     if (!hasAutoFillProxy) {
-      onOpenStoreConfig(true);
-      onToast('Connect your free Instacart Worker URL to auto-fill all store items & go straight to payment!');
+      setRapidCartOpen(true);
       return;
     }
     if (unpickedTotal === 0) {
@@ -264,12 +265,13 @@ export const CartsDrawer: React.FC<Props> = ({
     const nextG = unpickedGroceries[0];
     const nextC = unpickedCustoms[0];
     const targetName = nextG ? nextG.name : nextC ? nextC.text : null;
+    const targetQty = nextG ? nextG.qtyText : undefined;
     const targetKey = nextG ? nextG.key : nextC ? nextC.key : null;
     if (!targetName || !targetKey) {
       onToast('Every item in your basket is checked off!');
       return;
     }
-    window.open(buildStoreItemUrl(activeStore, targetName), '_blank', 'noopener,noreferrer');
+    window.open(buildStoreItemUrl(activeStore, targetName, targetQty, true), '_blank', 'noopener,noreferrer');
     onToggleChecked(activeCart.id, targetKey);
     onToast(`Opened "${targetName}" in ${activeStore.shortName} & ticked it off!`);
   };
@@ -504,10 +506,10 @@ export const CartsDrawer: React.FC<Props> = ({
                     </button>
                   </div>
 
-                  {/* Primary 1-Click Auto-Fill Store Cart & Pay CTA */}
+                  {/* Primary Rapid Cart / Instacart Auto-Fill CTA */}
                   <button
                     onClick={handleAutoFillCartCheckout}
-                    disabled={autoFilling || (hasAutoFillProxy && unpickedTotal === 0)}
+                    disabled={autoFilling || totalCheckable === 0}
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3.5 py-2.5 text-xs font-bold text-white shadow-xs disabled:opacity-45 hover:bg-emerald-800 transition cursor-pointer"
                   >
                     {autoFilling ? (
@@ -517,8 +519,10 @@ export const CartsDrawer: React.FC<Props> = ({
                     )}
                     <span>
                       {hasAutoFillProxy
-                        ? `Auto-Fill All ${unpickedTotal} Items & Pay (Walmart / Superstore / Instacart)`
-                        : 'Enable 1-Click Auto-Fill Cart & Pay (All Items Ready to Pay)'}
+                        ? `Auto-Fill All ${unpickedTotal} Items & Pay (Instacart API)`
+                        : unpickedTotal > 0
+                          ? `Rapid Cart Mode — Add ${unpickedTotal} Items in ${activeStore.isNativeShare ? 'Store' : activeStore.shortName} → Pay`
+                          : `Rapid Cart Mode — Go to ${activeStore.isNativeShare ? 'Store' : activeStore.shortName} Cart & Pay`}
                     </span>
                   </button>
 
@@ -607,11 +611,11 @@ export const CartsDrawer: React.FC<Props> = ({
                                 </button>
                                 {!activeStore.isNativeShare && (
                                   <a
-                                    href={buildStoreItemUrl(activeStore, item.name)}
+                                    href={buildStoreItemUrl(activeStore, item.name, item.qtyText, true)}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="rounded-lg p-1.5 text-[var(--mute)] hover:bg-[var(--bg-elevated)] hover:text-[var(--accent)] transition"
-                                    title={`Buy "${item.name}" on ${activeStore.name}`}
+                                    title={`Buy "${item.name}" (${item.qtyText}) on ${activeStore.name}`}
                                     aria-label={`Search ${item.name} on ${activeStore.name}`}
                                   >
                                     <ExternalLink className="h-3.5 w-3.5" />
@@ -793,6 +797,40 @@ export const CartsDrawer: React.FC<Props> = ({
           </div>
         </div>
       </div>
+
+      <RapidCartModal
+        open={rapidCartOpen}
+        title={activeCart.name}
+        items={[
+          ...groceries.map(
+            (g): RapidCartItem => ({
+              key: g.key,
+              name: g.name,
+              qtyText: g.qtyText,
+              aisle: g.aisle,
+              checked: Boolean(activeCart.checked[g.key]),
+            })
+          ),
+          ...customItems.map(
+            (text, idx): RapidCartItem => ({
+              key: `custom:${idx}`,
+              name: text,
+              qtyText: '1 item',
+              aisle: 'Extras',
+              checked: Boolean(activeCart.checked[`custom:${idx}`]),
+            })
+          ),
+        ]}
+        onToggleItem={(key) => onToggleChecked(activeCart.id, key)}
+        storeConfig={storeConfig}
+        onChangeStoreConfig={onChangeStoreConfig}
+        onOpenStoreConfig={() => {
+          setRapidCartOpen(false);
+          onOpenStoreConfig(false);
+        }}
+        onClose={() => setRapidCartOpen(false)}
+        onToast={onToast}
+      />
     </div>
   );
 };

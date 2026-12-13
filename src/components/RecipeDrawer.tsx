@@ -40,6 +40,7 @@ import {
 import { createInstacartRecipeCheckout, isValidProxyUrl } from '../utils/instacartCheckout';
 import { buildShareUrl } from '../utils/share';
 import { DishIllustration } from './DishIllustration';
+import { RapidCartModal, type RapidCartItem } from './RapidCartModal';
 
 interface Props {
   recipe: Recipe | null;
@@ -97,6 +98,7 @@ export const RecipeDrawer: React.FC<Props> = ({
   const [noteDraft, setNoteDraft] = useState('');
   const [showNotes, setShowNotes] = useState(false);
   const [autoFilling, setAutoFilling] = useState(false);
+  const [rapidCartOpen, setRapidCartOpen] = useState(false);
 
   useEffect(() => {
     if (recipe) {
@@ -149,13 +151,12 @@ export const RecipeDrawer: React.FC<Props> = ({
   };
 
   const handleAutoFillCheckout = async () => {
+    handleAdd();
     if (!hasAutoFillProxy) {
-      onOpenStoreConfig(true);
-      onToast('Connect your free Instacart Worker URL to auto-fill all store items & go straight to payment!');
+      setRapidCartOpen(true);
       return;
     }
 
-    handleAdd();
     setAutoFilling(true);
     // Open tab synchronously inside click handler to avoid popup blockers
     const popup = window.open('', '_blank', 'noopener,noreferrer');
@@ -532,11 +533,11 @@ export const RecipeDrawer: React.FC<Props> = ({
 
                         {!activeStore.isNativeShare && (
                           <a
-                            href={buildStoreItemUrl(activeStore, ing.itemText)}
+                            href={buildStoreItemUrl(activeStore, ing.itemText, ing.qtyText, true)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="no-print inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 text-[var(--mute)] hover:bg-[var(--bg-soft)] hover:text-[var(--accent)] transition"
-                            title={`Search "${ing.itemText}" on ${activeStore.name}`}
+                            title={`Search "${ing.itemText}" (${ing.qtyText}) on ${activeStore.name}`}
                             aria-label={`Buy ${ing.itemText} on ${activeStore.name}`}
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
@@ -745,18 +746,49 @@ export const RecipeDrawer: React.FC<Props> = ({
               onClick={handleAutoFillCheckout}
               disabled={autoFilling}
               className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-60 transition cursor-pointer"
-              title="Auto-match every ingredient to real in-stock store portions (Walmart, Superstore, Costco, Instacart) and go straight to payment"
+              title={
+                hasAutoFillProxy
+                  ? 'Auto-match every ingredient via Instacart API and go straight to payment'
+                  : `Launch Rapid Cart Mode with portion-sized ${activeStore.shortName} links & 1-click checkout`
+              }
             >
               {autoFilling ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Zap className="h-4 w-4 fill-current" />
               )}
-              <span>{hasAutoFillProxy ? 'Auto-Fill & Pay' : 'Auto-Fill Cart'}</span>
+              <span>{hasAutoFillProxy ? 'Auto-Fill & Pay' : 'Rapid Cart'}</span>
             </button>
           </div>
         </div>
       </div>
+
+      <RapidCartModal
+        open={rapidCartOpen}
+        title={`${recipe.title} (${servings} servings)`}
+        items={scaledIngredients.map(
+          (ing, idx): RapidCartItem => ({
+            key: String(idx),
+            name: ing.itemText,
+            qtyText: ing.qtyText,
+            checked: Boolean(checkedIngs[idx]),
+          })
+        )}
+        onToggleItem={(key) => {
+          const idx = Number(key);
+          if (!Number.isNaN(idx)) {
+            setCheckedIngs((prev) => ({ ...prev, [idx]: !prev[idx] }));
+          }
+        }}
+        storeConfig={storeConfig}
+        onChangeStoreConfig={onChangeStoreConfig}
+        onOpenStoreConfig={() => {
+          setRapidCartOpen(false);
+          onOpenStoreConfig(false);
+        }}
+        onClose={() => setRapidCartOpen(false)}
+        onToast={onToast}
+      />
     </div>
   );
 };
