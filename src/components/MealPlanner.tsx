@@ -214,7 +214,7 @@ export const MealPlanner: React.FC<Props> = ({
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search 171 dishes or countries…"
+                  placeholder={`Search ${recipes.length} dishes or countries…`}
                   className="h-10 w-full rounded-xl border border-[var(--line-strong)] bg-[var(--bg-soft)] pl-10 pr-4 text-sm focus:border-[var(--accent)] focus:bg-[var(--bg-elevated)] focus:outline-none"
                 />
               </div>

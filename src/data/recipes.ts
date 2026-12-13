@@ -7,6 +7,9 @@ import { RECIPES_PART_4 } from './recipesPart4';
 import { RECIPES_PART_5 } from './recipesPart5';
 import { RECIPES_PART_6 } from './recipesPart6';
 import { RECIPES_PART_7 } from './recipesPart7';
+import { RECIPES_PART_8 } from './recipesPart8';
+import { RECIPES_PART_9 } from './recipesPart9';
+import { RECIPES_PART_10 } from './recipesPart10';
 
 export const REGIONS: RegionName[] = [
   'Europe',
@@ -231,19 +234,19 @@ export const FEATURED_PHOTOS: Record<string, string> = {
 
 export function inferArchetype(raw: RawRecipe): DishArchetype {
   const t = `${raw.title} ${raw.summary}`.toLowerCase();
-  if (/(pavlova|cookie|tart|pastéis|waffle|pancake|tiramisu|brûlée|baklava|gulab jamun|mango sticky|churro|lamington|ice cream|french toast|tres leches|cheesecake|panna cotta)/.test(t)) return 'dessert';
-  if (/(guacamole|hummus|fondue|mas huni)/.test(t)) return 'dip';
-  if (/(pizza|khachapuri|quiche|dosa|okonomiyaki|sopa paraguaya)/.test(t)) return 'pizza';
-  if (/(taco|enchilada|shawarma|rolex|sabich|doubles|pupusa|arepa|chiles rellenos)/.test(t)) return 'taco';
-  if (/(burger|banh mi|chivito|smørrebrød|pulled pork)/.test(t)) return 'sandwich';
-  if (/(dumpling|jiaozi|momo|pierogi|buuz|sushi|spring roll|empanada|salteña|dolma|sarmale|pão de queijo)/.test(t)) return 'dumpling';
+  if (/(pavlova|cookie|tart|pastéis|waffle|pancake|tiramisu|brûlée|baklava|gulab jamun|mango sticky|churro|lamington|ice cream|french toast|tres leches|cheesecake|panna cotta|brownie|cinnamon roll|apple pie|banana bread|carrot cake|drizzle cake|cupcake|lava cake|shortcake|key lime pie|pecan pie|mousse|rice pudding|cobbler|pumpkin pie|cannoli|macaron|almond croissant)/.test(t)) return 'dessert';
+  if (/(guacamole|hummus|fondue|mas huni|artichoke dip|baked brie)/.test(t)) return 'dip';
+  if (/(pizza|khachapuri|quiche|dosa|okonomiyaki|sopa paraguaya|focaccia|calzone|stromboli|sourdough|garlic parmesan knots|pretzel|cornbread|biscuits|bagel|soda bread|brioche buns|pita bread|sausage rolls)/.test(t)) return 'pizza';
+  if (/(taco|enchilada|shawarma|rolex|sabich|doubles|pupusa|arepa|chiles rellenos|burrito|quesadilla|fajita)/.test(t)) return 'taco';
+  if (/(burger|banh mi|chivito|smørrebrød|pulled pork|benedict|avocado toast|monte cristo|reuben|cuban sandwich|cheesesteak|grilled cheese|blt|french dip|croissant|sliders|fish sandwich|panini)/.test(t)) return 'sandwich';
+  if (/(dumpling|jiaozi|momo|pierogi|buuz|sushi|spring roll|empanada|salteña|dolma|sarmale|pão de queijo|gyoza|bao|wonton)/.test(t)) return 'dumpling';
   if (/(salad|tabbouleh|ceviche|kokoda|larb|poke)/.test(t)) return 'salad';
-  if (/(spaghetti|pad thai|japchae|pancit|mac and cheese|beshbarmak|tteokbokki)/.test(t)) return 'pasta';
-  if (/(ramen|pho|soup|tom yum|borscht|gazpacho|mohinga|chorba|locro|pozole|lohikeitto|jjigae)/.test(t)) return 'soup';
-  if (/(shakshuka|tortilla|menemen|kuku sabzi|bacalhau)/.test(t)) return 'skillet';
-  if (/(lasagna|moussaka|bobotie|shepherd|pastel de choclo|meat pie)/.test(t)) return 'baked';
+  if (/(spaghetti|pad thai|japchae|pancit|mac and cheese|beshbarmak|tteokbokki|cacio e pepe|alfredo|penne|gnocchi|ravioli|fettuccine|pappardelle|lo mein|chow mein|dan dan|udon|pad see ew|carbonara|amatriciana|puttanesca)/.test(t)) return 'pasta';
+  if (/(ramen|pho|soup|tom yum|borscht|gazpacho|mohinga|chorba|locro|pozole|lohikeitto|jjigae|chowder|bisque|minestrone|ribollita|chili)/.test(t)) return 'soup';
+  if (/(shakshuka|tortilla|menemen|kuku sabzi|bacalhau|hash brown|skillet|frittata|omelet)/.test(t)) return 'skillet';
+  if (/(lasagna|moussaka|bobotie|shepherd|pastel de choclo|meat pie|casserole|gratin|parmigiana)/.test(t)) return 'baked';
   if (/(rice|biryani|risotto|paella|jollof|pilau|plov|pulao|kabsa|machboos|tahdig|nasi|bibimbap|koshari|gallo pinto|khichuri|mujaddara|mansaf|zereshk|shah pilaf|couscous)/.test(t)) return 'rice';
-  if (/(kebab|kabab|souvlaki|bulgogi|steak|jerk|peri-peri|grill|schnitzel|bratwurst|fish and chips|fried chicken|teriyaki|ćevapi|musakhan|roast lamb|griot|kelewele|mofongo|falafel|poutine|bandeja|katsu)/.test(t)) return 'grill';
+  if (/(kebab|kabab|souvlaki|bulgogi|steak|jerk|peri-peri|grill|schnitzel|bratwurst|fish and chips|fried chicken|teriyaki|ćevapi|musakhan|roast lamb|griot|kelewele|mofongo|falafel|poutine|bandeja|katsu|tandoori|tikka|yakitori|satay)/.test(t)) return 'grill';
   return 'curry';
 }
 
@@ -265,8 +268,14 @@ export function inferDietary(raw: RawRecipe): DietaryTag[] {
   const nutrition = estimateRecipeNutrition(raw);
 
   // Evidence-based Keto: excludes grains/starches/sugars/legumes AND <= 15g net carbs per serving
-  // Allow zucchini noodles / keto-swapped classics when ingredients themselves are strictly keto
-  const cleanedIngText = ingText.replace(/zucchini[^,]*noodles?/gi, 'zucchini').replace(/no (added )?sugar( added)?/gi, '');
+  // Allow zucchini noodles / cauliflower rice / almond flour keto-swaps when ingredients themselves are strictly keto
+  const cleanedIngText = ingText
+    .replace(/zucchini[^,]*noodles?/gi, 'zucchini')
+    .replace(/cauliflower[^,]*rice/gi, 'cauliflower')
+    .replace(/almond\s+flour/gi, 'almonds')
+    .replace(/coconut\s+flour/gi, 'coconut')
+    .replace(/sugar[\s-]*free/gi, '')
+    .replace(/no (added )?sugar( added)?/gi, '');
   const isExplicitKetoSwap = /\b(keto|zucchini noodles?|cauliflower)\b/i.test(raw.title);
   if (
     !NON_KETO_ING_RE.test(cleanedIngText) &&
@@ -320,6 +329,9 @@ const ALL_RAW: RawRecipe[] = [
   ...RECIPES_PART_5,
   ...RECIPES_PART_6,
   ...RECIPES_PART_7,
+  ...RECIPES_PART_8,
+  ...RECIPES_PART_9,
+  ...RECIPES_PART_10,
 ];
 
 export const RECIPES: Recipe[] = ALL_RAW.map((raw) => {

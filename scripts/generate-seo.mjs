@@ -2,12 +2,12 @@
  * Static SEO Generator for Recipe Kitchen
  *
  * Runs right after `vite build` and outputs directly into `dist/`:
- *  1. 171 individual, fully crawlable recipe pages: dist/recipes/<slug>/index.html
+ *  1. 504 individual, fully crawlable recipe pages: dist/recipes/<slug>/index.html
  *     - Unique <title>, <meta description>, canonical URL, Open Graph & Twitter Cards
  *     - Valid Google Rich Results JSON-LD (Schema.org Recipe + BreadcrumbList)
  *     - Full semantic HTML ingredients, steps, nutrition, and regional internal links
  *     - 1-click button into the Interactive Kitchen (../../?recipe=<slug>)
- *  2. Full 171-recipe crawlable directory: dist/recipes/index.html
+ *  2. Full 504-recipe crawlable directory: dist/recipes/index.html
  *  3. XML Sitemap with Google Image extensions: dist/sitemap.xml
  */
 
@@ -339,7 +339,7 @@ function renderRecipePage(recipe, nutrition, related) {
     <header class="topbar">
       <a class="brand" href="../../">🍳 Recipe Kitchen</a>
       <nav class="nav-links" aria-label="Primary navigation">
-        <a class="btn btn-ghost" href="../">All 324 Recipes</a>
+        <a class="btn btn-ghost" href="../">All 504 Recipes</a>
         <a class="btn btn-primary" href="../../?recipe=${encodeURIComponent(recipe.id)}">Open Interactive Mode →</a>
       </nav>
     </header>
@@ -422,7 +422,7 @@ function renderRecipePage(recipe, nutrition, related) {
     </main>
 
     <footer>
-      <span>🍳 Recipe Kitchen — 324 Authentic World Recipes from 197 Countries</span>
+      <span>🍳 Recipe Kitchen — 504 Authentic World Recipes from 197 Countries</span>
       <span><a href="../../">3D Culinary Globe</a> · <a href="../">Full Recipe Directory</a></span>
     </footer>
   </div>
@@ -644,7 +644,7 @@ function renderDietLandingPage(plan, matchingRecipes, estimateRecipeNutrition, s
     <header class="topbar">
       <a class="brand" href="../../">🍳 Recipe Kitchen</a>
       <nav class="nav-links">
-        <a class="btn btn-ghost" href="../">All 324 Recipes</a>
+        <a class="btn btn-ghost" href="../">All 504 Recipes</a>
         <a class="btn btn-emerald" href="../../?view=${encodeURIComponent(interactiveView)}">Open Interactive Diet Planner →</a>
       </nav>
     </header>
@@ -686,7 +686,7 @@ function renderDietLandingPage(plan, matchingRecipes, estimateRecipeNutrition, s
     </main>
     <footer>
       <span>🍳 Recipe Kitchen — World Culinary Atlas</span>
-      <span><a href="../keto/">Keto Diet Plan</a> · <a href="../high-protein/">High-Protein Diet Plan</a> · <a href="../">All 324 Recipes</a></span>
+      <span><a href="../keto/">Keto Diet Plan</a> · <a href="../high-protein/">High-Protein Diet Plan</a> · <a href="../">All 504 Recipes</a></span>
     </footer>
   </div>
 </body>
@@ -702,7 +702,7 @@ function renderSitemap(recipes) {
     <priority>1.0</priority>
     <image:image>
       <image:loc>${SITE_URL}/images/hero-table.jpg</image:loc>
-      <image:title>Recipe Kitchen — 324 Authentic World Recipes from 197 Countries</image:title>
+      <image:title>Recipe Kitchen — ${recipes.length} Authentic World Recipes from 197 Countries</image:title>
     </image:image>
   </url>`,
     `  <url>
@@ -756,7 +756,7 @@ async function main() {
   const recipesDir = path.join(DIST_DIR, 'recipes');
   fs.mkdirSync(recipesDir, { recursive: true });
 
-  // 1. Write 171 individual static SEO recipe pages
+  // 1. Write individual static SEO recipe pages
   for (const recipe of RECIPES) {
     const nutrition = estimateRecipeNutrition(recipe);
     // Prioritize same-country then same-region recipes for strong internal linking

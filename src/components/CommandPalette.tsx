@@ -143,7 +143,7 @@ export const CommandPalette: React.FC<Props> = ({
 
         <div className="flex items-center justify-between border-t border-[var(--line)] bg-[var(--bg-soft)]/60 px-4 py-2 text-[11px] text-[var(--mute)]">
           <span>Press ESC to close</span>
-          <span>171 recipes · 101 countries</span>
+          <span>{recipes.length} recipes · {countries.length} countries</span>
         </div>
       </div>
     </div>

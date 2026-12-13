@@ -101,10 +101,13 @@ export interface NutritionEstimate {
 const MACRO_PROFILES: [RegExp, [number, number, number, number], number][] = [
   // [regex, [kcal, P, C, F per 100g], defaultUnitGrams if counted without unit]
   [/\b(stock|broth|bouillon|dashi)\b/i, [15, 1.5, 1, 0.5], 240],
+  [/\b(protein powder|whey)\b/i, [380, 80, 6, 3], 30],
+  [/\b(almond flour)\b/i, [575, 21, 20, 50], 30],
   [/\b(soy sauce|fish sauce|oyster sauce|worcestershire|hoisin|ketchup|barbecue sauce|tamarind|pomegranate molasses|gochujang|passata|tomato paste|tomato sauce|hot sauce|chili sauce|salsa|enchilada sauce|vinegar|mirin|kecap|salsa lizano)\b/i, [85, 2.5, 16, 0.5], 15],
   [/\b(eggplant|aubergine|zucchini|cauliflower)\b/i, [25, 1.5, 4.5, 0.2], 220],
   [/\b(cottage cheese)\b/i, [98, 11.5, 3.4, 4.3], 220],
   [/\b(edamame)\b/i, [122, 11.5, 9, 5], 150],
+  [/\b(almond milk|oat milk|soy milk)\b/i, [32, 1.5, 3, 1.5], 240],
   [/\b(peanut butter|tahini|walnut|walnuts|almond|almonds|peanut|peanuts|pine nut|pine nuts|pistachio|egusi|pumpkin seed|sesame seed|chestnut|macadamia|pecan|pecans|cashew|cashews)\b/i, [580, 21, 18, 50], 20],
   [/\b(olive oil|vegetable oil|palm oil|sunflower oil|sesame oil|coconut oil|avocado oil|oil)\b/i, [884, 0, 0, 100], 14],
   [/\b(butter|ghee|lard|niter kibbeh)\b/i, [717, 0.8, 0, 81], 14],
@@ -119,18 +122,27 @@ const MACRO_PROFILES: [RegExp, [number, number, number, number], number][] = [
   [/\b(egg yolk|egg yolks)\b/i, [322, 16, 4, 27], 17],
   [/\b(egg white|egg whites)\b/i, [52, 11, 1, 0.2], 33],
   [/\b(egg|eggs)\b/i, [143, 13, 1, 10], 50],
+  [/\b(garlic cloves?|cloves? garlic)\b/i, [149, 6.4, 33, 0.5], 4],
+  [/\b(greek yogurt)\b/i, [73, 10, 3.6, 2], 170],
+  [/\b(nutritional yeast)\b/i, [325, 50, 35, 5], 10],
+  [/\b(extra-firm tofu|firm tofu|pressed tofu|tofu)\b/i, [144, 15.5, 3, 8], 150],
+  [/\b(chickpea.*pasta|lentil.*pasta)\b/i, [340, 23, 56, 5], 100],
+  [/\b(chia seeds?|hemp seeds?|flax)\b/i, [486, 17, 42, 31], 14],
+  [/\b(red lentils?|brown lentils?|green lentils?|dried lentils?|split peas?)\b/i, [352, 24.5, 60, 1.1], 100],
+  [/\b(quinoa)\b/i, [120, 4.4, 21, 1.9], 185],
   [/\b(yogurt|buttermilk|milk)\b/i, [68, 4.5, 5, 3.5], 240],
   [/\b(mayonnaise)\b/i, [680, 1, 1, 75], 15],
   [/\b(sugar|honey|maple|syrup|chocolate chip|chocolate chips)\b/i, [390, 0.5, 96, 2], 12],
   [/\b(flour|bread|baguette|pita|tortilla|tortillas|bun|buns|flatbread|pastry|tart shell|wrapper|wrappers|chapati|lavash|pide|somun|breadcrumbs|panko|cornmeal|masa|tapioca|cornstarch)\b/i, [310, 9, 64, 2.5], 55],
   [/\b(rice|spaghetti|pasta|noodle|noodles|macaroni|lasagna|vermicelli|couscous|bulgur|rice cake|rice cakes)\b/i, [345, 9, 74, 1.5], 120],
-  [/\b(chickpea|chickpeas|lentil|lentils|dal|black bean|black beans|kidney bean|red bean|black-eyed pea|hominy|beans|tofu)\b/i, [135, 8.5, 20, 2], 150],
+  [/\b(chickpea|chickpeas|lentil|lentils|dal|black bean|black beans|kidney bean|red bean|black-eyed pea|hominy|beans)\b/i, [135, 8.5, 20, 2], 150],
   [/\b(potato|potatoes|kumara|plantain|plantains|sweet potato|sweet potatoes)\b/i, [95, 2, 22, 0.2], 150],
   [/\b(avocado|avocados)\b/i, [160, 2, 9, 15], 150],
   [/\b(olive|olives)\b/i, [115, 0.8, 6, 11], 30],
   [/\b(raisin|raisins|apricot|prune|barberr)\b/i, [295, 3, 76, 0.5], 30],
   [/\b(wine|beer|kirsch)\b/i, [82, 0, 3, 0], 150],
-  [/\b(tomato|tomatoes|onion|onions|carrot|carrots|pepper|peppers|cucumber|cabbage|zucchini|mushroom|mushrooms|spinach|kale|broccoli|pea|peas|celery|leek|beet|radish|daikon|lettuce|garlic|ginger|lemon|lime|apple|berry|berries|kiwi|pineapple|corn|scallion|shallot)\b/i, [36, 1.4, 7.5, 0.3], 95],
+  [/\b(spinach|kale|broccoli|cabbage|zucchini|eggplant|aubergine|cauliflower|cucumber|celery|lettuce|mushroom|mushrooms|tomato|tomatoes|bell pepper|bell peppers|pepper|peppers|asparagus|basil|parsley|cilantro|mint|dill|chives|thyme|rosemary|oregano|sage)\b/i, [28, 1.5, 4.8, 0.2], 95],
+  [/\b(onion|onions|carrot|carrots|pea|peas|leek|beet|radish|daikon|garlic|ginger|lemon|lime|apple|berry|berries|kiwi|pineapple|corn|scallion|shallot)\b/i, [48, 1.4, 10.5, 0.3], 95],
 ];
 
 function estimateIngredientGrams(q: string, item: string, defaultCountGrams: number): number {
@@ -153,6 +165,7 @@ function estimateIngredientGrams(q: string, item: string, defaultCountGrams: num
   if (u === 'tbsp') return amount * 14 * oilFactor;
   if (u === 'tsp') return amount * 4.5 * oilFactor;
   if (u === 'pinch' || u === 'pinches') return amount * 0.5;
+  if (/\b(leaves|leaf|sprig|sprigs|clove|cloves)\b/i.test(item) && !u) return amount * 2;
   // Counted items (e.g. "4 eggs", "2 potatoes", "1 onion")
   return amount * defaultCountGrams;
 }
@@ -165,7 +178,9 @@ export function estimateRecipeNutrition(recipe: Pick<Recipe, 'ingredients' | 'se
   let fat = 0;
 
   for (const ing of recipe.ingredients) {
-    const low = ing.item.toLowerCase();
+    const low = ing.item
+      .toLowerCase()
+      .replace(/\b(no (added )?sugar( added)?|sugar[\s-]*free|unsweetened)\b/gi, '');
     if (/^water|ice water|warm water|salt/i.test(low)) continue;
 
     let matched = MACRO_PROFILES[MACRO_PROFILES.length - 1];
