@@ -75,6 +75,7 @@ async function loadProjectModules() {
       contents: `
         export { RECIPES, REGIONS, ALL_COUNTRIES } from './src/data/recipes.ts';
         export { estimateRecipeNutrition } from './src/utils/culinaryIntel.ts';
+        export { KETO_PLAN, HIGH_PROTEIN_PLAN } from './src/data/dietPlans.ts';
       `,
       resolveDir: ROOT,
       loader: 'ts',
@@ -211,6 +212,7 @@ function renderRecipePage(recipe, nutrition, related) {
   const metaDesc = `${recipe.summary} Ready in ${timeText}, serves ${recipe.servings}. Authentic ${recipe.country} recipe with exact ingredients, step-by-step instructions & nutrition facts.`;
 
   const diets = [];
+  if (recipe.dietary.includes('Keto')) diets.push('https://schema.org/LowCarbDiet');
   if (recipe.dietary.includes('Vegan')) diets.push('https://schema.org/VeganDiet');
   if (recipe.dietary.includes('Vegetarian')) diets.push('https://schema.org/VegetarianDiet');
 
@@ -517,12 +519,174 @@ function renderDirectoryPage(recipes, regions, countryCount) {
     <main>
       <h1>All ${recipes.length} Authentic World Recipes</h1>
       <p class="lead">Every home-style dish from ${countryCount} countries across ${regions.length} world regions — click any dish for full ingredients, nutrition facts, and step-by-step instructions.</p>
+      <div class="tags">
+        <a class="btn btn-emerald" href="./keto/">🥑 Keto Diet Plan &amp; Recipes →</a>
+        <a class="btn btn-primary" href="./high-protein/">💪 High-Protein Diet Plan &amp; Recipes →</a>
+      </div>
       <div class="tags">${quickNav}</div>
       ${regionSections}
     </main>
     <footer>
       <span>🍳 Recipe Kitchen — World Culinary Atlas</span>
       <a href="../">Back to Interactive Kitchen</a>
+    </footer>
+  </div>
+</body>
+</html>`;
+}
+
+function renderDietLandingPage(plan, matchingRecipes, estimateRecipeNutrition, slug, interactiveView) {
+  const canonicalUrl = `${SITE_URL}/recipes/${slug}/`;
+  const pageTitle = `${plan.name} — 7-Day Meal Plan, Macros & ${matchingRecipes.length} World Recipes | Recipe Kitchen`;
+  const metaDesc = `${plan.summary} Includes a full 7-day ${plan.id === 'keto' ? 'keto' : 'high-protein'} meal plan, daily macro targets, foods to eat & avoid, and ${matchingRecipes.length} authentic global recipes.`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: pageTitle,
+        description: metaDesc,
+        url: canonicalUrl,
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: matchingRecipes.length,
+          itemListElement: matchingRecipes.map((r, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            url: `${SITE_URL}/recipes/${r.id}/`,
+            name: `${r.title} (${r.country})`,
+          })),
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Recipe Kitchen', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'All Recipes', item: `${SITE_URL}/recipes/` },
+          { '@type': 'ListItem', position: 3, name: plan.name, item: canonicalUrl },
+        ],
+      },
+    ],
+  };
+
+  const kpiHtml = plan.keyTargets
+    .map(
+      (k) => `<div class="meta-card"><div class="meta-label">${escapeHtml(k.label)}</div><div class="meta-val">${escapeHtml(k.value)}</div><div style="font-size:0.78rem;color:var(--mute);margin-top:0.2rem">${escapeHtml(k.note)}</div></div>`
+    )
+    .join('');
+
+  const rulesHtml = plan.protocolRules
+    .map(
+      (r) => `<li><strong>${escapeHtml(r.title)} (${escapeHtml(r.target)}):</strong> ${escapeHtml(r.detail)}</li>`
+    )
+    .join('');
+
+  const daysHtml = plan.sevenDayPlan
+    .map(
+      (d) => `<div class="meta-card">
+        <div class="meta-val" style="font-size:1rem">${escapeHtml(d.dayLabel)}</div>
+        <p style="margin:0.4rem 0 0.25rem;font-size:0.86rem"><strong>Breakfast:</strong> ${escapeHtml(d.breakfast)}</p>
+        <p style="margin:0.25rem 0;font-size:0.86rem"><strong>Lunch:</strong> ${d.lunchRecipeId ? `<a href="../${escapeHtml(d.lunchRecipeId)}/">${escapeHtml(d.lunch)}</a>` : escapeHtml(d.lunch)}</p>
+        <p style="margin:0.25rem 0;font-size:0.86rem"><strong>Dinner:</strong> ${d.dinnerRecipeId ? `<a href="../${escapeHtml(d.dinnerRecipeId)}/">${escapeHtml(d.dinner)}</a>` : escapeHtml(d.dinner)}</p>
+        <p style="margin:0.25rem 0 0.45rem;font-size:0.86rem"><strong>Snack:</strong> ${escapeHtml(d.snack)}</p>
+        <div style="font-size:0.76rem;color:var(--mute);font-weight:700">${escapeHtml(d.dailySummary)}</div>
+      </div>`
+    )
+    .join('');
+
+  const recipeCardsHtml = matchingRecipes
+    .map((r) => {
+      const n = estimateRecipeNutrition(r);
+      return `<a class="rel-card" href="../${escapeHtml(r.id)}/">
+        <img src="../../${escapeHtml(r.photo || 'images/hero-table.jpg')}" alt="${escapeHtml(r.title)} (${escapeHtml(r.country)})" loading="lazy" />
+        <div class="rel-body">
+          <div class="rel-meta">${escapeHtml(r.flag)} ${escapeHtml(r.country)} · ${escapeHtml(formatTime(r.timeMin))}</div>
+          <div class="rel-title">${escapeHtml(r.title)}</div>
+          <div class="rel-meta" style="margin-top:0.25rem">P ${n.proteinG}g · Net C ${n.netCarbsG}g · F ${n.fatG}g · ~${n.calories} kcal</div>
+        </div>
+      </a>`;
+    })
+    .join('\n');
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(pageTitle)}</title>
+  <meta name="description" content="${escapeHtml(metaDesc)}" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta name="theme-color" content="#c43d22" />
+  <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c43d22'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='34'%3E%F0%9F%8D%B3%3C/text%3E%3C/svg%3E" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Recipe Kitchen" />
+  <meta property="og:title" content="${escapeHtml(pageTitle)}" />
+  <meta property="og:description" content="${escapeHtml(metaDesc)}" />
+  <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
+  <meta property="og:image" content="${SITE_URL}/images/hero-table.jpg" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escapeHtml(pageTitle)}" />
+  <meta name="twitter:description" content="${escapeHtml(metaDesc)}" />
+  <meta name="twitter:image" content="${SITE_URL}/images/hero-table.jpg" />
+
+  <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>${SHARED_STYLES}</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../../">🍳 Recipe Kitchen</a>
+      <nav class="nav-links">
+        <a class="btn btn-ghost" href="../">All 171 Recipes</a>
+        <a class="btn btn-emerald" href="../../?view=${encodeURIComponent(interactiveView)}">Open Interactive Diet Planner →</a>
+      </nav>
+    </header>
+    <main>
+      <nav class="crumbs"><a href="../../">Home</a> › <a href="../">All Recipes</a> › <strong>${escapeHtml(plan.name)}</strong></nav>
+      <div class="tags"><span class="tag">${escapeHtml(plan.icon)} ${escapeHtml(plan.badge)}</span></div>
+      <h1>${escapeHtml(plan.name)}</h1>
+      <p class="lead">${escapeHtml(plan.summary)}</p>
+
+      <div class="meta-grid">${kpiHtml}</div>
+
+      <div class="cta-banner">
+        <div>
+          <strong>Calculate Your Personal Macros &amp; Auto-Build Your Grocery Cart</strong>
+          <p>Use our interactive Macro Calculator, load this full 7-day plan into your Meal Planner, and shop every ingredient in Walmart, Superstore, or Instacart.</p>
+        </div>
+        <a class="btn btn-emerald" href="../../?view=${encodeURIComponent(interactiveView)}">Launch Interactive Diet Hub →</a>
+      </div>
+
+      <section>
+        <h2>${escapeHtml(plan.protocolHeading)}</h2>
+        <div class="panel">
+          <p style="margin-top:0">${escapeHtml(plan.protocolSubtitle)}</p>
+          <ul class="steps">${rulesHtml}</ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>Complete 7-Day ${plan.id === 'keto' ? 'Keto' : 'High-Protein'} Meal Plan</h2>
+        <div class="related-grid">${daysHtml}</div>
+      </section>
+
+      <section>
+        <h2>All ${matchingRecipes.length} ${plan.id === 'keto' ? 'Keto-Friendly' : 'High-Protein'} World Recipes</h2>
+        <div class="related-grid">${recipeCardsHtml}</div>
+      </section>
+
+      <p style="margin-top:2rem;font-size:0.8rem;color:var(--mute)">${escapeHtml(plan.clinicalNote)}</p>
+    </main>
+    <footer>
+      <span>🍳 Recipe Kitchen — World Culinary Atlas</span>
+      <span><a href="../keto/">Keto Diet Plan</a> · <a href="../high-protein/">High-Protein Diet Plan</a> · <a href="../">All 171 Recipes</a></span>
     </footer>
   </div>
 </body>
@@ -543,6 +707,18 @@ function renderSitemap(recipes) {
   </url>`,
     `  <url>
     <loc>${SITE_URL}/recipes/</loc>
+    <lastmod>${TODAY}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>`,
+    `  <url>
+    <loc>${SITE_URL}/recipes/keto/</loc>
+    <lastmod>${TODAY}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>`,
+    `  <url>
+    <loc>${SITE_URL}/recipes/high-protein/</loc>
     <lastmod>${TODAY}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
@@ -575,7 +751,8 @@ async function main() {
     throw new Error(`dist/ not found at ${DIST_DIR}. Run vite build first.`);
   }
 
-  const { RECIPES, REGIONS, ALL_COUNTRIES, estimateRecipeNutrition } = await loadProjectModules();
+  const { RECIPES, REGIONS, ALL_COUNTRIES, estimateRecipeNutrition, KETO_PLAN, HIGH_PROTEIN_PLAN } =
+    await loadProjectModules();
   const recipesDir = path.join(DIST_DIR, 'recipes');
   fs.mkdirSync(recipesDir, { recursive: true });
 
@@ -598,10 +775,33 @@ async function main() {
     );
   }
 
-  // 2. Write crawlable /recipes/ directory index
+  // 2. Write crawlable /recipes/ directory index & Keto / High-Protein Diet SEO landing pages
   fs.writeFileSync(
     path.join(recipesDir, 'index.html'),
     renderDirectoryPage(RECIPES, REGIONS, ALL_COUNTRIES.length),
+    'utf8'
+  );
+
+  const ketoRecipes = RECIPES.filter((r) => r.dietary.includes('Keto'));
+  const proteinRecipes = RECIPES.filter((r) => r.dietary.includes('High-Protein'));
+
+  fs.mkdirSync(path.join(recipesDir, 'keto'), { recursive: true });
+  fs.writeFileSync(
+    path.join(recipesDir, 'keto', 'index.html'),
+    renderDietLandingPage(KETO_PLAN, ketoRecipes, estimateRecipeNutrition, 'keto', 'keto'),
+    'utf8'
+  );
+
+  fs.mkdirSync(path.join(recipesDir, 'high-protein'), { recursive: true });
+  fs.writeFileSync(
+    path.join(recipesDir, 'high-protein', 'index.html'),
+    renderDietLandingPage(
+      HIGH_PROTEIN_PLAN,
+      proteinRecipes,
+      estimateRecipeNutrition,
+      'high-protein',
+      'protein'
+    ),
     'utf8'
   );
 
@@ -609,7 +809,7 @@ async function main() {
   fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), renderSitemap(RECIPES), 'utf8');
 
   console.log(
-    `[SEO] Generated ${RECIPES.length} static recipe pages (/recipes/<slug>/), /recipes/ index, and sitemap.xml (${RECIPES.length + 2} URLs).`
+    `[SEO] Generated ${RECIPES.length} static recipe pages, /recipes/ index, /recipes/keto/ (${ketoRecipes.length}), /recipes/high-protein/ (${proteinRecipes.length}), and sitemap.xml (${RECIPES.length + 4} URLs).`
   );
 }
 

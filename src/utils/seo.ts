@@ -41,6 +41,7 @@ export function buildRecipeJsonLd(recipe: Recipe): Record<string, unknown> {
   const canonicalUrl = `${SITE_URL}/recipes/${recipe.id}/`;
 
   const diets: string[] = [];
+  if (recipe.dietary.includes('Keto')) diets.push('https://schema.org/LowCarbDiet');
   if (recipe.dietary.includes('Vegan')) diets.push('https://schema.org/VeganDiet');
   if (recipe.dietary.includes('Vegetarian')) diets.push('https://schema.org/VegetarianDiet');
 

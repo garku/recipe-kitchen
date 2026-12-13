@@ -7,6 +7,7 @@ import {
   Clock,
   Compass,
   Dices,
+  Dumbbell,
   Film,
   Flame,
   Globe2,
@@ -33,8 +34,11 @@ import type {
   UnitSystem,
 } from './types';
 import { FEATURED_PHOTOS, RECIPES as BASE_RECIPES, REGIONS } from './data/recipes';
+import { HIGH_PROTEIN_PLAN, KETO_PLAN, type DietPlanId } from './data/dietPlans';
 import { formatTime } from './utils/culinary';
+import { estimateRecipeNutrition } from './utils/culinaryIntel';
 import { DishIllustration } from './components/DishIllustration';
+import { DietHub, type DietHubTab } from './components/DietHub';
 import { RecipeDrawer } from './components/RecipeDrawer';
 import { CookModeModal } from './components/CookModeModal';
 import { CartsDrawer } from './components/CartsDrawer';
@@ -51,8 +55,8 @@ import { DEFAULT_STORE_CONFIG, getActiveStore, type StoreConfig } from './utils/
 import { syncDocumentSeo } from './utils/seo';
 import { parseShareHash } from './utils/share';
 
-type ViewMode = 'explore' | 'atlas' | 'pantry' | 'planner';
-type SortKey = 'featured' | 'quickest' | 'fewest' | 'az' | 'country';
+type ViewMode = 'explore' | 'diets' | 'atlas' | 'pantry' | 'planner';
+type SortKey = 'featured' | 'quickest' | 'fewest' | 'protein' | 'lowcarb' | 'az' | 'country';
 
 function loadLS<T>(key: string, fallback: T): T {
   try {
@@ -107,6 +111,7 @@ export default function App() {
 
   // Navigation & filter state
   const [view, setView] = useState<ViewMode>('explore');
+  const [dietHubTab, setDietHubTab] = useState<DietHubTab>('keto');
   const [search, setSearch] = useState('');
   const [selectedRegion, setSelectedRegion] = useState<RegionName | 'All'>('All');
   const [selectedCountry, setSelectedCountry] = useState<string>('All');
@@ -235,11 +240,16 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHash);
   }, [recipeMap]);
 
-  // Support clean SEO deep-links (?recipe=<slug> and ?q=<search>) on load
+  // Support clean SEO deep-links (?recipe=<slug>, ?q=<search>, ?view=keto|protein) on load
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const recipeSlug = params.get('recipe');
     const q = params.get('q');
+    const viewParam = params.get('view');
+    if (viewParam === 'keto' || viewParam === 'protein' || viewParam === 'compare') {
+      setDietHubTab(viewParam);
+      setView('diets');
+    }
     if (q) {
       setSearch(q);
       setView('explore');
@@ -318,7 +328,11 @@ export default function App() {
     const sorted = [...list];
     if (sortBy === 'quickest') sorted.sort((a, b) => a.timeMin - b.timeMin);
     else if (sortBy === 'fewest') sorted.sort((a, b) => a.ingredients.length - b.ingredients.length);
-    else if (sortBy === 'az') sorted.sort((a, b) => a.title.localeCompare(b.title));
+    else if (sortBy === 'protein') {
+      sorted.sort((a, b) => estimateRecipeNutrition(b).proteinG - estimateRecipeNutrition(a).proteinG);
+    } else if (sortBy === 'lowcarb') {
+      sorted.sort((a, b) => estimateRecipeNutrition(a).netCarbsG - estimateRecipeNutrition(b).netCarbsG);
+    } else if (sortBy === 'az') sorted.sort((a, b) => a.title.localeCompare(b.title));
     else if (sortBy === 'country') sorted.sort((a, b) => a.country.localeCompare(b.country) || a.title.localeCompare(b.title));
     else {
       // Featured: custom recipes + editorial spotlight icons first, then original curated order
@@ -334,6 +348,16 @@ export default function App() {
 
   const photographedIcons = useMemo(
     () => allRecipes.filter((r) => Boolean(FEATURED_PHOTOS[r.title])),
+    [allRecipes]
+  );
+
+  const ketoCount = useMemo(
+    () => allRecipes.filter((r) => r.dietary.includes('Keto')).length,
+    [allRecipes]
+  );
+
+  const highProteinCount = useMemo(
+    () => allRecipes.filter((r) => r.dietary.includes('High-Protein')).length,
     [allRecipes]
   );
 
@@ -520,6 +544,31 @@ export default function App() {
     showToast('Curated 7 global dinners from 7 world regions!');
   };
 
+  const loadDietWeekPlan = (planId: DietPlanId) => {
+    const plan = planId === 'keto' ? KETO_PLAN : HIGH_PROTEIN_PLAN;
+    const nextSlots: MealPlanSlot[] = [];
+    for (const dayRow of plan.sevenDayPlan) {
+      if (dayRow.lunchRecipeId) {
+        const rec = recipeMap.get(dayRow.lunchRecipeId);
+        if (rec) {
+          nextSlots.push({ day: dayRow.day, meal: 'Lunch', recipeId: rec.id, servings: rec.servings });
+        }
+      }
+      if (dayRow.dinnerRecipeId) {
+        const rec = recipeMap.get(dayRow.dinnerRecipeId);
+        if (rec) {
+          nextSlots.push({ day: dayRow.day, meal: 'Dinner', recipeId: rec.id, servings: rec.servings });
+        }
+      }
+    }
+    setMealPlan(nextSlots);
+    setView('planner');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast(
+      `Loaded 7-Day ${planId === 'keto' ? 'Keto' : 'High-Protein'} Plan (${nextSlots.length} meals) into Meal Planner!`
+    );
+  };
+
   const buildWeeklyCart = () => {
     if (mealPlan.length === 0) return;
     const merged = new Map<string, number>();
@@ -597,6 +646,7 @@ export default function App() {
             {(
               [
                 ['explore', 'Explore', Compass],
+                ['diets', 'Keto & Protein', Dumbbell],
                 ['atlas', '3D Globe', Globe2],
                 ['pantry', 'Fridge Match', Refrigerator],
                 ['planner', 'Meal Plan', CalendarDays],
@@ -690,6 +740,7 @@ export default function App() {
           {(
             [
               ['explore', 'Explore', Compass],
+              ['diets', 'Keto & Protein', Dumbbell],
               ['atlas', 'World Atlas', Globe2],
               ['pantry', 'Fridge Match', Refrigerator],
               ['planner', 'Meal Plan', CalendarDays],
@@ -713,6 +764,21 @@ export default function App() {
 
       {/* Main Content */}
       <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 sm:px-6 py-6 sm:py-8 space-y-10">
+        {view === 'diets' && (
+          <DietHub
+            activeTab={dietHubTab}
+            onChangeTab={setDietHubTab}
+            recipes={allRecipes}
+            recipeMap={recipeMap}
+            onOpenRecipe={(r) => {
+              setOpenRecipeServings(undefined);
+              setOpenRecipe(r);
+            }}
+            onAddToCart={(id, srv) => addToCart(id, srv)}
+            onLoadDietPlan={loadDietWeekPlan}
+          />
+        )}
+
         {view === 'atlas' && (
           <WorldAtlas
             recipes={allRecipes}
@@ -824,11 +890,11 @@ export default function App() {
                       <span className="font-semibold text-white/60">Try:</span>
                       {(
                         [
+                          ['🥑 Keto Diet Plan →', () => { setDietHubTab('keto'); setView('diets'); window.scrollTo({ top: 0, behavior: 'smooth' }); }],
+                          ['💪 High-Protein Plan →', () => { setDietHubTab('protein'); setView('diets'); window.scrollTo({ top: 0, behavior: 'smooth' }); }],
                           ['Quick ≤25 min', () => { setSelectedTag('Quick'); catalogRef.current?.scrollIntoView({ behavior: 'smooth' }); }],
                           ['Vegan Classics', () => { setSelectedTag('Vegan'); catalogRef.current?.scrollIntoView({ behavior: 'smooth' }); }],
-                          ['Spicy Favorites', () => { setSelectedTag('Spicy'); catalogRef.current?.scrollIntoView({ behavior: 'smooth' }); }],
                           ['Match My Fridge →', () => setView('pantry')],
-                          ['Explore World Map →', () => setView('atlas')],
                         ] as const
                       ).map(([label, action]) => (
                         <button
@@ -935,6 +1001,120 @@ export default function App() {
               </section>
             )}
 
+            {/* Dedicated Keto Diet & High-Protein Diet Spotlight Section */}
+            {showHero && (
+              <section className="space-y-4">
+                <div className="flex items-end justify-between gap-4">
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-widest text-[var(--accent)]">
+                      Evidence-Based Nutrition Plans
+                    </div>
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold">
+                      Keto Diet &amp; High-Protein Diet Sections
+                    </h2>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setDietHubTab('compare');
+                      setView('diets');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent)] hover:underline cursor-pointer"
+                  >
+                    Compare Both Plans →
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {/* Keto Diet Card */}
+                  <div className="flex flex-col justify-between rounded-3xl border border-emerald-700/30 bg-gradient-to-br from-[#0e2a20] via-[#133a2c] to-[#1b4d3a] p-6 text-white shadow-[var(--shadow-md)] space-y-5">
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur-md">
+                          🥑 Ketogenic Diet Plan
+                        </span>
+                        <span className="font-mono-num rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200">
+                          {ketoCount} Keto Dishes
+                        </span>
+                      </div>
+                      <h3 className="font-display text-2xl font-bold leading-snug">
+                        70–75% Fat · ≤20–30g Net Carbs
+                      </h3>
+                      <p className="text-xs sm:text-sm leading-relaxed text-white/80">
+                        Complete 7-day Keto meal plan, electrolyte protocol (sodium, potassium &amp; magnesium to prevent keto flu), personal macro calculator, and whole-food low-carb world dishes.
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                        <span className="rounded-lg bg-black/25 px-2.5 py-1">7-Day Plan</span>
+                        <span className="rounded-lg bg-black/25 px-2.5 py-1">Electrolyte Targets</span>
+                        <span className="rounded-lg bg-black/25 px-2.5 py-1">Eat vs. Avoid Guide</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => {
+                          setDietHubTab('keto');
+                          setView('diets');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#f6c453] px-4 py-2.5 text-xs font-extrabold text-[#1c1613] hover:brightness-105 transition cursor-pointer"
+                      >
+                        Explore Keto Diet Section →
+                      </button>
+                      <button
+                        onClick={() => loadDietWeekPlan('keto')}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition cursor-pointer"
+                      >
+                        Load 7-Day Plan
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* High-Protein Diet Card */}
+                  <div className="flex flex-col justify-between rounded-3xl border border-[var(--accent)]/35 bg-gradient-to-br from-[#2a1410] via-[#4a1c12] to-[#742514] p-6 text-white shadow-[var(--shadow-md)] space-y-5">
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur-md">
+                          💪 High-Protein Diet Plan
+                        </span>
+                        <span className="font-mono-num rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
+                          {highProteinCount} High-Protein Dishes
+                        </span>
+                      </div>
+                      <h3 className="font-display text-2xl font-bold leading-snug">
+                        1.6–2.2 g/kg · 30–45g Protein / Meal
+                      </h3>
+                      <p className="text-xs sm:text-sm leading-relaxed text-white/80">
+                        Research-backed 7-day 150g+ protein meal plan, 4-meal leucine distribution blueprint for lean muscle &amp; fat loss, personal macro calculator, and macro-scored global recipes.
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                        <span className="rounded-lg bg-black/25 px-2.5 py-1">7-Day 150g+ Plan</span>
+                        <span className="rounded-lg bg-black/25 px-2.5 py-1">Macro Calculator</span>
+                        <span className="rounded-lg bg-black/25 px-2.5 py-1">Animal + Plant Sources</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => {
+                          setDietHubTab('protein');
+                          setView('diets');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#f6c453] px-4 py-2.5 text-xs font-extrabold text-[#1c1613] hover:brightness-105 transition cursor-pointer"
+                      >
+                        Explore High-Protein Section →
+                      </button>
+                      <button
+                        onClick={() => loadDietWeekPlan('protein')}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition cursor-pointer"
+                      >
+                        Load 7-Day Plan
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
+
             {/* Catalog Filter Bar + Recipe Grid */}
             <section ref={catalogRef} className="space-y-5 scroll-mt-20">
               {/* Persistent Search + Controls Box */}
@@ -986,6 +1166,8 @@ export default function App() {
                       aria-label="Sort recipes"
                     >
                       <option value="featured">Featured First</option>
+                      <option value="protein">Highest Protein</option>
+                      <option value="lowcarb">Lowest Net Carbs</option>
                       <option value="quickest">Quickest First</option>
                       <option value="fewest">Fewest Ingredients</option>
                       <option value="az">A → Z</option>
@@ -1026,6 +1208,8 @@ export default function App() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     {(
                       [
+                        ['Keto', `🥑 Keto (${ketoCount})`],
+                        ['High-Protein', `💪 High-Protein (${highProteinCount})`],
                         ['Vegan', '🌱 Vegan'],
                         ['Vegetarian', '🥗 Vegetarian'],
                         ['Quick', '⚡ ≤25 min'],
@@ -1225,6 +1409,18 @@ export default function App() {
               className="rounded-full border border-[var(--line-strong)] bg-[var(--bg-soft)] px-3 py-1 text-[11px] font-bold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white transition"
             >
               All 171 Recipe Pages ↗
+            </a>
+            <a
+              href="recipes/keto/"
+              className="rounded-full border border-emerald-600/35 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-700 hover:text-white transition"
+            >
+              Keto Diet Guide ↗
+            </a>
+            <a
+              href="recipes/high-protein/"
+              className="rounded-full border border-[var(--line-strong)] bg-[var(--bg-soft)] px-3 py-1 text-[11px] font-bold text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--bg-elevated)] transition"
+            >
+              High-Protein Guide ↗
             </a>
           </div>
           <p className="text-center sm:text-right max-w-xl">

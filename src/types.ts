@@ -25,7 +25,15 @@ export type DishArchetype =
   | 'baked'
   | 'sandwich';
 
-export type DietaryTag = 'Vegan' | 'Vegetarian' | 'Quick' | 'One-Pot' | 'Seafood' | 'Spicy';
+export type DietaryTag =
+  | 'Keto'
+  | 'High-Protein'
+  | 'Vegan'
+  | 'Vegetarian'
+  | 'Quick'
+  | 'One-Pot'
+  | 'Seafood'
+  | 'Spicy';
 
 export type AisleCategory =
   | 'Produce'

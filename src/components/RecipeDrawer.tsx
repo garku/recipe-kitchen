@@ -359,7 +359,7 @@ export const RecipeDrawer: React.FC<Props> = ({
                       P {nutrition.proteinG}g
                     </span>
                     <span className="text-amber-700 dark:text-amber-400">
-                      C {nutrition.carbsG}g
+                      C {nutrition.carbsG}g <span className="opacity-75 font-semibold">(Net {nutrition.netCarbsG}g)</span>
                     </span>
                     <span className="text-rose-700 dark:text-rose-400">
                       F {nutrition.fatG}g

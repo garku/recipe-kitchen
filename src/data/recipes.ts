@@ -1,4 +1,5 @@
 import type { DietaryTag, DishArchetype, RawRecipe, Recipe, RegionName } from '../types';
+import { estimateRecipeNutrition } from '../utils/culinaryIntel';
 import { RECIPES_PART_1 } from './recipesPart1';
 import { RECIPES_PART_2 } from './recipesPart2';
 import { RECIPES_PART_3 } from './recipesPart3';
@@ -140,6 +141,8 @@ const MEAT_RE = /\b(beef|pork|chicken|lamb|veal|mutton|goat|bacon|pancetta|guanc
 const SEAFOOD_RE = /\b(fish|salmon|tuna|cod|haddock|shrimp|prawn|anchov|carp|sea bass|catfish|tilapia|crayfish|fish sauce|oyster sauce)\b/i;
 const DAIRY_EGG_RE = /\b(egg|milk|cream|butter|cheese|yogurt|feta|paneer|mozzarella|parmesan|pecorino|cheddar|gruyère|emmental|ghee|buttermilk|sour cream|mayonnaise|honey|gelatin|sirene|ricotta|queso|jameed|curds)\b/i;
 const SPICY_RE = /\b(chili|chiles|jalapeño|scotch bonnet|bird's-eye|cayenne|gochujang|gochugaru|berbere|sichuan|habanero|ají|zhug|fiery|spicy|hot and sour|sambal|peri-peri)\b/i;
+const NON_KETO_ING_RE = /\b(rice|spaghetti|pasta|noodles?|macaroni|lasagna|vermicelli|couscous|bulgur|bread|baguette|pita|tortillas?|buns?|flatbread|pastry|tart shell|wrappers?|chapati|lavash|pide|somun|flour|cornmeal|masa|tapioca|cornstarch|breadcrumbs|panko|potato|potatoes|sweet potato|sweet potatoes|kumara|plantains?|sugar|honey|maple|syrup|chocolate chips?|chickpeas?|lentils?|dal|black beans?|kidney beans?|red beans?|hominy|beans|oats|rice cakes?|dumplings?)\b/i;
+const NON_KETO_TITLE_RE = /\b(rice|pasta|spaghetti|noodles?|pizza|bread|cookies?|pancakes?|waffles?|tarts?|pavlova|poutine|empanadas?|pierogi|dumplings?|momos?|buuz|sushi|tacos?|arepas?|pupusas?|banh mi|burger|sandwich|lasagna|biryani|risotto|paella|jollof|plov|pulao|pilau|kabsa|koshari|tahdig|nasi|bibimbap|dosa|tortilla|stamppot|rolex|sabich|doubles|enchiladas?|pozole|locro|mofongo|fondue|wraps?|salteñas|pie|pastéis)\b/i;
 
 export function inferDietary(raw: RawRecipe): DietaryTag[] {
   const ingText = raw.ingredients.map((x) => x.item).join(' ');
@@ -149,6 +152,22 @@ export function inferDietary(raw: RawRecipe): DietaryTag[] {
   const hasMeat = MEAT_RE.test(ingText);
   const hasSeafood = SEAFOOD_RE.test(ingText);
   const hasDairyOrEgg = DAIRY_EGG_RE.test(ingText);
+  const nutrition = estimateRecipeNutrition(raw);
+
+  // Evidence-based Keto: excludes grains/starches/sugars/legumes AND <= 15g net carbs per serving
+  if (
+    !NON_KETO_ING_RE.test(ingText) &&
+    !NON_KETO_TITLE_RE.test(raw.title) &&
+    nutrition.netCarbsG <= 15
+  ) {
+    tags.push('Keto');
+  }
+
+  // Evidence-based High-Protein: >= 28g protein/serving AND >= 22% of calories from protein
+  const proteinCalShare = (nutrition.proteinG * 4) / Math.max(1, nutrition.calories);
+  if (nutrition.proteinG >= 28 && proteinCalShare >= 0.22) {
+    tags.push('High-Protein');
+  }
 
   if (/\bvegan\b/i.test(raw.summary) || (!hasMeat && !hasSeafood && !hasDairyOrEgg)) {
     tags.push('Vegan', 'Vegetarian');
