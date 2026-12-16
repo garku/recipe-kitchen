@@ -19,6 +19,9 @@ import * as esbuild from 'esbuild';
 const ROOT = process.cwd();
 const DIST_DIR = path.join(ROOT, 'dist');
 const SITE_URL = 'https://garku.github.io/recipe-kitchen';
+const GA_MEASUREMENT_ID = 'G-E21LNFEEPR';
+const GA_SNIPPET = `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_MEASUREMENT_ID}');</script>`;
 const TODAY = new Date().toISOString().slice(0, 10);
 
 function escapeHtml(str) {
@@ -333,6 +336,7 @@ function renderRecipePage(recipe, nutrition, related) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>${SHARED_STYLES}</style>
+  ${GA_SNIPPET}
 </head>
 <body>
   <div class="wrap">
@@ -507,6 +511,7 @@ function renderDirectoryPage(recipes, regions, countryCount) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>${SHARED_STYLES}</style>
+  ${GA_SNIPPET}
 </head>
 <body>
   <div class="wrap">
@@ -638,6 +643,7 @@ function renderDietLandingPage(plan, matchingRecipes, estimateRecipeNutrition, s
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>${SHARED_STYLES}</style>
+  ${GA_SNIPPET}
 </head>
 <body>
   <div class="wrap">

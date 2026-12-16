@@ -123,4 +123,14 @@ export function syncDocumentSeo(recipe: Recipe | null) {
   scriptEl.setAttribute('type', 'application/ld+json');
   scriptEl.textContent = JSON.stringify(buildRecipeJsonLd(recipe));
   if (!existing) document.head.appendChild(scriptEl);
+
+  const win = window as unknown as { gtag?: (...args: unknown[]) => void };
+  if (typeof win.gtag === 'function') {
+    win.gtag('event', 'view_recipe', {
+      recipe_id: recipe.id,
+      recipe_title: recipe.title,
+      recipe_country: recipe.country,
+      recipe_region: recipe.region,
+    });
+  }
 }
