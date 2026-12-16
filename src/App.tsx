@@ -7,6 +7,7 @@ import {
   Clock,
   Compass,
   Dices,
+  Download,
   Dumbbell,
   Film,
   Flame,
@@ -22,6 +23,7 @@ import {
   Store,
   Sun,
   UtensilsCrossed,
+  WifiOff,
   X,
 } from 'lucide-react';
 import type {
@@ -51,6 +53,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { CookbookPrintModal } from './components/CookbookPrintModal';
 import { VideoTrailerModal } from './components/VideoTrailerModal';
 import { StoreConfigModal } from './components/StoreConfigModal';
+import { InstallAppModal, type BeforeInstallPromptEvent } from './components/InstallAppModal';
 import { DEFAULT_STORE_CONFIG, getActiveStore, type StoreConfig } from './utils/groceryStores';
 import { syncDocumentSeo } from './utils/seo';
 import { parseShareHash } from './utils/share';
@@ -130,6 +133,18 @@ export default function App() {
   const [storeConfigOpen, setStoreConfigOpen] = useState(false);
   const [storeConfigFocusAutoFill, setStoreConfigFocusAutoFill] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [installModalOpen, setInstallModalOpen] = useState(false);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstalledApp, setIsInstalledApp] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true
+    );
+  });
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
 
   const openStoreConfigModal = (focusAutoFill = false) => {
     setStoreConfigFocusAutoFill(focusAutoFill);
@@ -241,7 +256,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHash);
   }, [recipeMap]);
 
-  // Support clean SEO deep-links (?recipe=<slug>, ?q=<search>, ?view=keto|protein) on load
+  // Support clean SEO & PWA shortcut deep-links (?recipe=<slug>, ?q=<search>, ?view=keto|protein|atlas|fridge|planner)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const recipeSlug = params.get('recipe');
@@ -250,6 +265,12 @@ export default function App() {
     if (viewParam === 'keto' || viewParam === 'protein' || viewParam === 'compare') {
       setDietHubTab(viewParam);
       setView('diets');
+    } else if (viewParam === 'atlas') {
+      setView('atlas');
+    } else if (viewParam === 'fridge' || viewParam === 'pantry') {
+      setView('pantry');
+    } else if (viewParam === 'planner') {
+      setView('planner');
     }
     if (q) {
       setSearch(q);
@@ -262,6 +283,57 @@ export default function App() {
       }
     }
   }, [recipeMap]);
+
+  // PWA install prompt & Offline Kitchen Mode listeners
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setIsInstalledApp(true);
+      setDeferredInstallPrompt(null);
+      setInstallModalOpen(false);
+      showToast('Recipe Kitchen installed! Launch anytime from your home screen.');
+    };
+    const onOffline = () => {
+      setIsOffline(true);
+      showToast('Offline Kitchen Mode active — recipes, timers & carts still work!');
+    };
+    const onOnline = () => {
+      setIsOffline(false);
+      showToast('Back online!');
+    };
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, []);
+
+  const handleTriggerPwaInstall = async () => {
+    if (!deferredInstallPrompt) {
+      setInstallModalOpen(true);
+      return;
+    }
+    try {
+      await deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setIsInstalledApp(true);
+        setInstallModalOpen(false);
+      }
+      setDeferredInstallPrompt(null);
+    } catch {
+      setInstallModalOpen(true);
+    }
+  };
 
   // Sync dynamic page title, meta description, JSON-LD, and ?recipe= URL
   useEffect(() => {
@@ -719,6 +791,17 @@ export default function App() {
               <span className="hidden 2xl:inline">Add Recipe</span>
             </button>
 
+            {!isInstalledApp && (
+              <button
+                onClick={() => (deferredInstallPrompt ? handleTriggerPwaInstall() : setInstallModalOpen(true))}
+                className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--bg-elevated)] text-[var(--accent)] hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white transition cursor-pointer"
+                aria-label="Install Recipe Kitchen App"
+                title="Install Recipe Kitchen as a full-screen offline app"
+              >
+                <Download className="h-4 w-4" />
+              </button>
+            )}
+
             <button
               onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
               className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--bg-elevated)] text-[var(--ink-soft)] hover:text-[var(--ink)] transition cursor-pointer"
@@ -766,6 +849,13 @@ export default function App() {
             </button>
           ))}
         </div>
+        {/* Offline Kitchen Mode Indicator */}
+        {isOffline && (
+          <div className="border-t border-amber-500/30 bg-amber-500/15 px-4 py-1.5 text-center text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center justify-center gap-2">
+            <WifiOff className="h-3.5 w-3.5 shrink-0" />
+            <span>Offline Kitchen Mode — all 504 recipes, step timers, meal plans &amp; grocery lists are available offline.</span>
+          </div>
+        )}
       </header>
 
       {/* Main Content */}
@@ -901,6 +991,9 @@ export default function App() {
                           ['Quick ≤25 min', () => { setSelectedTag('Quick'); catalogRef.current?.scrollIntoView({ behavior: 'smooth' }); }],
                           ['Vegan Classics', () => { setSelectedTag('Vegan'); catalogRef.current?.scrollIntoView({ behavior: 'smooth' }); }],
                           ['Match My Fridge →', () => setView('pantry')],
+                          ...(!isInstalledApp
+                            ? ([['📲 Install App', () => (deferredInstallPrompt ? handleTriggerPwaInstall() : setInstallModalOpen(true))]] as const)
+                            : []),
                         ] as const
                       ).map(([label, action]) => (
                         <button
@@ -1561,6 +1654,15 @@ export default function App() {
         countries={allCountries}
         onOpenRecipe={setOpenRecipe}
         onSelectCountry={jumpToExploreCountry}
+      />
+
+      {/* Install PWA App Modal */}
+      <InstallAppModal
+        open={installModalOpen}
+        onClose={() => setInstallModalOpen(false)}
+        deferredPrompt={deferredInstallPrompt}
+        isInstalled={isInstalledApp}
+        onTriggerInstall={handleTriggerPwaInstall}
       />
 
       {/* Floating Live Kitchen Timers */}
